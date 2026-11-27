@@ -1,0 +1,328 @@
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { buildRig } from '../rig.js'
+import { sections, stage } from '../data/cv.js'
+import { light } from '../light.js'
+import Projector from './Projector.vue'
+
+// De filmrol: volgt de scrollpositie één op één, legt de frames langs de curve en vangt het actieve
+// frame in het venster. Je kunt de film ook vastpakken en slepen; de pagina scrolt dan mee.
+// Bewust geen SVG-filters hier: deze SVG verandert elk frame, en filters zouden elk frame opnieuw
+// berekend worden. Het licht zelf is een aparte, goedkope laag (Ambient.vue).
+const props = defineProps({
+  kind: String,
+  getTarget: Function, // doorlopende rolpositie uit de scroll (0 = eerste sectie)
+  scrubTo: Function, // zet de pagina op een rolpositie
+  active: Number,
+})
+const emit = defineEmits(['select'])
+
+const N = sections.length
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const wrap = ref(null)
+const svgEl = ref(null)
+const size = ref(null)
+const rig = computed(() => (size.value ? buildRig(props.kind, size.value.w, size.value.h) : null))
+const geo = computed(() => {
+  if (!rig.value) return null
+  const cine = rig.value.orient === 'cine'
+  const fs = cine ? 0.6 : 1
+  return { sp: (cine ? 74 : 192) * rig.value.k, scale: rig.value.k * fs }
+})
+
+const filmRef = ref(null)
+const holesRef = ref(null)
+const frameEls = []
+const reelEls = []
+let pos = reduced ? 0 : -3 // de film begint teruggespoeld en rolt bij het laden binnen
+let rolling = !reduced
+let reelAngle = 0
+let raf = 0
+let last = NaN
+
+function buildTrack(path) {
+  const len = path.getTotalLength()
+  const n = Math.ceil(len / 2) + 1
+  const step = len / (n - 1)
+  const pts = new Float32Array(n * 2)
+  for (let i = 0; i < n; i++) {
+    const p = path.getPointAtLength(Math.min(i * step, len))
+    pts[i * 2] = p.x
+    pts[i * 2 + 1] = p.y
+  }
+  return { pts, step, len, n }
+}
+function at(t, s) {
+  const c = Math.max(0, Math.min(t.len, s))
+  const fr = c / t.step
+  const i = Math.min(t.n - 2, Math.floor(fr))
+  const r = fr - i
+  return { x: t.pts[i * 2] + (t.pts[i * 2 + 2] - t.pts[i * 2]) * r, y: t.pts[i * 2 + 1] + (t.pts[i * 2 + 3] - t.pts[i * 2 + 1]) * r }
+}
+function angleAt(t, s) {
+  const p = at(t, s - 10)
+  const q = at(t, s + 10)
+  return (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI
+}
+
+// Sample both edges at equal distances normal to the film. Only the
+// lettering uses a rigid transform so it stays legible through each bend.
+function frameOutline(track, center, length, halfWidth) {
+  const left = []
+  const right = []
+  const steps = Math.ceil(length / 4)
+  for (let i = 0; i <= steps; i++) {
+    const distance = center + length * (i / steps - 0.5)
+    const point = at(track, distance)
+    const angle = angleAt(track, distance) * Math.PI / 180
+    const dx = -Math.sin(angle) * halfWidth
+    const dy = Math.cos(angle) * halfWidth
+    left.push(`${(point.x + dx).toFixed(2)},${(point.y + dy).toFixed(2)}`)
+    right.push(`${(point.x - dx).toFixed(2)},${(point.y - dy).toFixed(2)}`)
+  }
+  return `M${left.join(' L')} L${right.reverse().join(' L')} Z`
+}
+
+// Lens en bundelhoeken in schermcoördinaten, voor de lichtlaag achter de pagina.
+function measureLight() {
+  const svg = svgEl.value
+  const R = rig.value
+  if (!svg || !R) return
+  const m = svg.getScreenCTM()
+  if (!m) return
+  const pt = svg.createSVGPoint()
+  const tr = ([x, y]) => {
+    pt.x = x
+    pt.y = y
+    return pt.matrixTransform(m)
+  }
+  const [l1, a, b, l2] = R.beam
+  const l = tr([(l1[0] + l2[0]) / 2, (l1[1] + l2[1]) / 2])
+  const ang = (p) => (Math.atan2(p.x - l.x, -(p.y - l.y)) * 180) / Math.PI
+  light.x = l.x
+  light.y = l.y
+  if (props.kind === 'bar') {
+    // Op mobiel wijst de lens recht omhoog: een brede waaier naar boven, iets naar rechts.
+    light.a1 = -55
+    light.a2 = 75
+  } else {
+    // Een brede waaier, iets naar beneden gericht: de bovenrand schijnt schuin omhoog over de
+    // kopbalk, de onderrand steil omlaag. De randen lopen heel geleidelijk uit (zie .beam-core).
+    // Op een smaller of hoger venster beslaat dezelfde hoek minder van de pagina: dan waaiert hij
+    // verder open, vooral naar beneden.
+    const r = (innerWidth - l.x) / innerHeight
+    const extra = Math.max(0, Math.min(46, (1.25 - r) * 75))
+    light.a1 = 34 - extra * 0.35
+    light.a2 = 168 + extra * 0.65
+  }
+  light.ready = true
+}
+
+function transport() {
+  cancelAnimationFrame(raf)
+  const R = rig.value
+  const path = filmRef.value
+  if (!R || !path) return
+  const g0 = geo.value
+  const track = buildTrack(path)
+  const frameLength = (R.orient === 'cine' ? 52 : 160) * R.k
+  const ps = R.projector.s
+  const gateS = track.len - R.gateBack
+  const ga = angleAt(track, gateS)
+  const turn = R.orient === 'cine' ? 90 : 0
+  const flip = (Math.cos(((ga + turn) * Math.PI) / 180) < 0 ? 180 : 0) + turn
+  last = NaN
+  nextTick(measureLight)
+
+  const tick = () => {
+    const t = drag.on || inertia ? pos : props.getTarget()
+    const prev = pos
+    if (rolling) {
+      pos += (t - pos) * 0.075
+      if (Math.abs(t - pos) < 0.002) rolling = false
+    } else if (!drag.on && !inertia) {
+      pos = t
+    }
+    const vel = pos - prev
+    if (pos !== last) {
+      last = pos
+      for (let i = 0; i < N; i++) {
+        const el = frameEls[i]
+        if (!el) continue
+        const s = gateS - (i - pos) * g0.sp
+        el.style.visibility = s > track.len || s < 0 ? 'hidden' : 'visible'
+        if (s > track.len || s < 0) continue
+        el.firstElementChild.setAttribute('d', frameOutline(track, s, frameLength, 44 * R.k))
+        const p = at(track, s)
+        const a = angleAt(track, s) + flip
+        el.lastElementChild.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${a.toFixed(2)}) scale(${g0.scale})`)
+      }
+      const travel = pos * g0.sp
+      if (holesRef.value) holesRef.value.style.strokeDashoffset = String(-travel)
+    }
+    if (!reduced || vel) {
+      reelAngle += (reduced ? 0 : 0.06) + ((vel * g0.sp) / (74 * ps)) * 57.3
+      reelEls[0]?.setAttribute('transform', `rotate(${reelAngle.toFixed(2)})`)
+      reelEls[1]?.setAttribute('transform', `rotate(${((reelAngle * 74) / 46).toFixed(2)})`)
+    }
+    raf = requestAnimationFrame(tick)
+  }
+  tick() // meteen neerleggen; animatieframes kunnen gepauzeerd zijn (achtergrondtabblad)
+}
+
+// ── de film vastpakken: slepen langs de film scrolt de pagina ──
+const drag = { on: false, moved: false, x: 0, y: 0, pos0: 0, id: null, el: null, samples: [] }
+let inertia = 0
+let inertiaRaf = 0
+const grabbing = ref(false)
+
+function unitsPerPx() {
+  const r = svgEl.value.getBoundingClientRect()
+  const [W, H] = rig.value.vb
+  return Math.max(W / r.width, H / r.height) // preserveAspectRatio "meet"
+}
+function onDown(e) {
+  if (e.button !== 0 || !rig.value) return
+  cancelAnimationFrame(inertiaRaf)
+  inertia = 0
+  rolling = false
+  Object.assign(drag, { on: true, moved: false, x: e.clientX, y: e.clientY, pos0: props.getTarget(), id: e.pointerId, el: e.currentTarget, samples: [] })
+  pos = drag.pos0
+}
+function onMove(e) {
+  if (!drag.on || e.pointerId !== drag.id) return
+  const dx = e.clientX - drag.x
+  const dy = e.clientY - drag.y
+  if (!drag.moved) {
+    if (Math.hypot(dx, dy) < 4) return
+    drag.moved = true
+    grabbing.value = true
+    drag.el.setPointerCapture?.(e.pointerId)
+  }
+  e.preventDefault()
+  // De film loopt naar de projector toe: in de kolom omhoog, in de balk naar links.
+  const along = props.kind === 'column' ? -dy : -dx
+  // De film slingert, dus per pixel schuift hij iets meer dan de rechte afstand.
+  const p = drag.pos0 + (along * unitsPerPx() * 1.12) / geo.value.sp
+  pos = Math.max(0, Math.min(N - 1, p))
+  const now = performance.now()
+  drag.samples.push({ t: now, p: pos })
+  while (drag.samples.length > 2 && now - drag.samples[0].t > 90) drag.samples.shift()
+  props.scrubTo(pos)
+}
+function onUp(e) {
+  if (!drag.on || (e && e.pointerId !== drag.id)) return
+  drag.on = false
+  grabbing.value = false
+  if (!drag.moved) return
+  rolling = true // zacht terug naar waar de pagina werkelijk staat
+  setTimeout(() => (drag.moved = false), 0) // de klik na een sleep telt niet als klik
+  // Na het loslaten rolt de film nog even uit.
+  const s = drag.samples
+  let v = s.length > 1 ? (s[s.length - 1].p - s[0].p) / Math.max(16, s[s.length - 1].t - s[0].t) : 0
+  v = Math.max(-0.003, Math.min(0.003, v)) // hooguit ~3 rollen per seconde nagloeien
+  if (reduced || Math.abs(v) < 0.0004) return
+  inertia = 1
+  let t0 = performance.now()
+  const glide = (now) => {
+    const dt = Math.min(40, now - t0)
+    t0 = now
+    pos = Math.max(0, Math.min(N - 1, pos + v * dt))
+    props.scrubTo(pos)
+    v *= Math.pow(0.9, dt / 16.7)
+    if (Math.abs(v) > 0.00008 && pos > 0 && pos < N - 1) inertiaRaf = requestAnimationFrame(glide)
+    else inertia = 0
+  }
+  inertiaRaf = requestAnimationFrame(glide)
+}
+function stopGlide() {
+  if (!inertia) return
+  cancelAnimationFrame(inertiaRaf)
+  inertia = 0
+}
+function onFrameClick(i) {
+  if (drag.moved) return
+  emit('select', i)
+}
+
+let ro
+onMounted(() => {
+  ro = new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width)
+    const h = Math.round(e.contentRect.height)
+    if (!size.value || size.value.w !== w || size.value.h !== h) size.value = { w, h }
+    else measureLight()
+  })
+  ro.observe(wrap.value)
+  addEventListener('wheel', stopGlide, { passive: true })
+  addEventListener('resize', measureLight)
+})
+watch(rig, async () => {
+  await nextTick()
+  transport()
+})
+onBeforeUnmount(() => {
+  ro?.disconnect()
+  cancelAnimationFrame(raf)
+  cancelAnimationFrame(inertiaRaf)
+  removeEventListener('wheel', stopGlide)
+  removeEventListener('resize', measureLight)
+})
+
+const reel = computed(() => sections[props.active])
+</script>
+
+<template>
+  <div ref="wrap" class="rig-wrap" :class="{ 'is-grabbing': grabbing }">
+    <svg
+      v-if="rig && geo"
+      ref="svgEl"
+      class="rig-svg"
+      :viewBox="`0 0 ${rig.vb[0]} ${rig.vb[1]}`"
+      preserveAspectRatio="xMinYMin meet"
+      @pointermove="onMove"
+      @pointerup="onUp"
+      @pointercancel="onUp"
+      @lostpointercapture="onUp"
+    >
+      <g fill="none" class="film-grip" @pointerdown="onDown">
+        <path ref="filmRef" :d="rig.film" stroke="#353332" :stroke-width="154 * rig.k" />
+        <path :d="rig.film" stroke="#fffdf8" :stroke-width="141 * rig.k" />
+        <path ref="holesRef" :d="rig.film" stroke="#353332" :stroke-width="131 * rig.k"
+          :stroke-dasharray="[13, 11, 12, 12, 14, 10, 11, 13].map(n => n * rig.k).join(' ')" />
+        <path :d="rig.film" stroke="#fffdf8" :stroke-width="113 * rig.k" />
+        <path :d="rig.film" stroke="#353332" :stroke-width="104 * rig.k" />
+      </g>
+
+      <g
+        v-for="(r, i) in sections"
+        :key="r.id"
+        :ref="(el) => (frameEls[i] = el)"
+        class="film-frame film-grip"
+        :aria-current="i === active ? 'location' : undefined"
+        role="button"
+        tabindex="-1"
+        :aria-label="`${stage.goTo} ${r.nav}`"
+        @pointerdown="onDown"
+        @click="onFrameClick(i)"
+        @keydown.space.prevent="emit('select', i)"
+        @keydown.enter.prevent="emit('select', i)"
+      >
+        <path class="frame-paper" :stroke-width="4 * rig.k" />
+        <g pointer-events="none">
+          <text text-anchor="middle" y="10" fill="currentColor"
+            class="svg-sans" font-weight="600" :font-size="r.nav.length > 7 ? 28 : 35">{{ r.nav }}</text>
+          <path v-if="i === active" d="M-45 26 Q-18 20 44 24" fill="none" stroke="currentColor"
+            stroke-width="4" stroke-linecap="round" />
+        </g>
+      </g>
+      <Projector
+        v-bind="rig.projector"
+        :label="reel.nav"
+        :no="reel.no"
+        :register-reel="(i) => (el) => (reelEls[i] = el)"
+      />
+    </svg>
+  </div>
+</template>

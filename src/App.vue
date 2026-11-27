@@ -1,23 +1,93 @@
 <script setup>
-import NavBar from './components/NavBar.vue'
-import HeroSection from './components/HeroSection.vue'
-import FeaturedProject from './components/FeaturedProject.vue'
-import ExperienceSection from './components/ExperienceSection.vue'
-import ProjectsSection from './components/ProjectsSection.vue'
-import SkillsSection from './components/SkillsSection.vue'
-import EducationSection from './components/EducationSection.vue'
-import ContactSection from './components/ContactSection.vue'
+import { onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { profile, sections } from './data/cv.js'
+import FilmRig from './components/FilmRig.vue'
+import Page from './components/Page.vue'
+import Ambient from './components/Ambient.vue'
+import Popup from './components/Popup.vue'
+import PrintCv from './components/PrintCv.vue'
+
+const N = sections.length
+const Q = matchMedia('(max-width: 1040px)')
+const compact = ref(Q.matches)
+const active = ref(0)
+const flashKey = ref(0)
+let target = 0
+
+// Doorlopende rolpositie uit de scroll: 0 als het midden van de eerste sectie in het midden van
+// het scherm staat, 1 voor de tweede, enzovoort, met alles daartussen.
+function readPos() {
+  const secs = document.querySelectorAll('[data-reel]')
+  if (!secs.length) return 0
+  const anchor = innerHeight * 0.5
+  const c = Array.from(secs, (s) => {
+    const r = s.getBoundingClientRect()
+    return r.top + r.height / 2
+  })
+  if (anchor <= c[0]) return 0
+  for (let i = 0; i < c.length - 1; i++) if (anchor < c[i + 1]) return i + (anchor - c[i]) / (c[i + 1] - c[i])
+  return c.length - 1
+}
+function update() {
+  target = readPos()
+  const a = Math.max(0, Math.min(N - 1, Math.round(target)))
+  if (a !== active.value) {
+    active.value = a
+    flashKey.value++
+  }
+}
+function go(i) {
+  const el = document.querySelector(`[data-reel="${i}"]`)
+  if (!el) return
+  if (location.hash !== '#' + el.id) history.pushState(null, '', '#' + el.id)
+  el.focus({ preventScroll: true })
+  const top = i === 0 ? 0 : el.getBoundingClientRect().top + scrollY - 64
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+}
+provide('go', go)
+const getTarget = () => target
+
+// Omgekeerd: zet de pagina zo dat rolpositie p in het midden van het scherm staat (film slepen).
+function scrubTo(p) {
+  if (p <= 0) return scrollTo({ top: 0, behavior: 'instant' })
+  const c = Array.from(document.querySelectorAll('[data-reel]'), (s) => {
+    const r = s.getBoundingClientRect()
+    return r.top + scrollY + r.height / 2
+  })
+  const i = Math.min(c.length - 2, Math.floor(p))
+  const f = Math.min(1, p - i)
+  scrollTo({ top: c[i] + (c[i + 1] - c[i]) * f - innerHeight / 2, behavior: 'instant' })
+}
+
+let ro
+const onMq = () => (compact.value = Q.matches)
+onMounted(() => {
+  document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  update()
+  ro = new ResizeObserver(update) // afbeeldingen die laden kunnen secties verschuiven zonder scroll
+  ro.observe(document.body)
+  addEventListener('scroll', update, { passive: true })
+  addEventListener('resize', update)
+  Q.addEventListener('change', onMq)
+})
+onBeforeUnmount(() => {
+  ro?.disconnect()
+  removeEventListener('scroll', update)
+  removeEventListener('resize', update)
+  Q.removeEventListener('change', onMq)
+})
 </script>
 
 <template>
-  <NavBar />
-  <main>
-    <HeroSection />
-    <FeaturedProject />
-    <ExperienceSection />
-    <ProjectsSection />
-    <SkillsSection />
-    <EducationSection />
-    <ContactSection />
-  </main>
+  <Ambient :active="active" :compact="compact" :flash-key="flashKey" />
+  <aside v-if="!compact" class="rig-col">
+    <FilmRig kind="column" :get-target="getTarget" :scrub-to="scrubTo" :active="active" @select="go" />
+  </aside>
+  <Page :active="active" :compact="compact" />
+  <div v-if="compact" class="rig-bar">
+    <FilmRig kind="bar" :get-target="getTarget" :scrub-to="scrubTo" :active="active" @select="go" />
+  </div>
+  <Popup />
+  <PrintCv />
 </template>
