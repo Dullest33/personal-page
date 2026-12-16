@@ -347,13 +347,29 @@ html:has(.is-grabbing) {
 }
 @media (max-width: 1040px) and (hover: none) and (pointer: coarse) {
   .ambient.is-compact {
-    .blob, .plane, .beam-sway { display: none; }
+    /* Dezelfde gekleurde bundel als op desktop, maar als stilstaand beeld: geen maskers, geen
+       bewegende lagen en geen kleurovergang per frame. Hij wordt één keer getekend en daarna
+       alleen nog meegeschoven, dus scrollen blijft soepel. */
+    .blob, .plane, .beam-rays, .beam-flash { display: none; }
     .beam {
       mask-image: none;
       -webkit-mask-image: none;
-      background: radial-gradient(ellipse 75% 55% at var(--lx) var(--ly), #ffdfbd80, transparent);
       transition: opacity .25s ease;
+      /* In plaats van een masker: papierkleur die met de afstand tot de lens toeneemt. */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle 125vmax at var(--lx) var(--ly),
+          rgb(251 250 248 / 0) 0%, rgb(251 250 248 / 0.12) 22%, rgb(251 250 248 / 0.35) 45%,
+          rgb(251 250 248 / 0.65) 68%, rgb(251 250 248 / 0.9) 90%);
+      }
     }
+    .beam-sway {
+      animation: none;
+      will-change: auto;
+    }
+    .beam-tint { transition: none; }
   }
   .page-header.is-compact::before {
     backdrop-filter: none;

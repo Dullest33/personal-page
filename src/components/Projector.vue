@@ -56,7 +56,5 @@ const reels = [
     <path d="M-57 -36 Q-37 -72 -10 -94 Q2 -104 4 -78 Q13 4 5 80 Q3 105 -9 93
       Q-39 62 -57 34 Z" />
     <path d="M-7 -86 Q-33 10 -6 90 M-67 -24 L-66 16" stroke-width="4" fill="none" />
-    <path :transform="rot ? 'scale(.65)' : undefined" d="M24 -40 Q46 -60 68 -87 M31 -16 L56 -26 M32 9 L72 13
-      M29 29 L52 41 M22 48 Q39 66 64 84" fill="none" />
   </g>
 </template>
