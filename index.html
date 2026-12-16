@@ -25,6 +25,7 @@
       // Zet het thema vóór de eerste tekenbeurt, zodat de pagina niet eerst licht opflitst.
       try {
         var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('theme')
+        if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         if (t === 'dark') document.documentElement.dataset.theme = 'dark'
       } catch (e) {}
     </script>
