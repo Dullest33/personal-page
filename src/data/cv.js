@@ -237,8 +237,8 @@ export const experience = [
     ref: 'ff',
     period: 'feb 2025 – jun 2025',
     points: [
-      'Met de app kun je UWB-trackers via Bluetooth LE uitlezen en beheren.',
-      'Ik bouwde de app in Kotlin met Jetpack Compose en MVVM. Voor de communicatie met de trackers gebruikte ik GATT en het TLV-protocol. Het project kreeg een 8,5.',
+      'In teamverband bouwde ik een Android-app waarmee je UWB-trackers van sportsensoren via Bluetooth LE uitleest en beheert.',
+      'We bouwden de app in Kotlin met Jetpack Compose en MVVM. Voor de communicatie met de trackers gebruikten we GATT en het TLV-protocol. Het project kreeg een 8,5.',
     ],
     tags: ['Kotlin', 'Jetpack Compose', 'BLE', 'MVVM'],
     highlight: '8,5',
@@ -269,7 +269,7 @@ export const projects = [
     tags: ['Figma', 'Productontwerp', 'Validatie', 'Marketing'],
   },
   {
-    title: 'Bar Monitor', image: bar, group: 'personal', kind: 'Persoonlijk', period: 'macOS',
+    title: 'Bar Monitor', ref: 'bar', image: bar, group: 'personal', kind: 'Persoonlijk', period: 'macOS',
     text: 'Vanuit de menubalk zie je het CPU- en geheugengebruik, de batterij en het netwerkverkeer. Het detailvenster laat zien welke apps de meeste capaciteit gebruiken.',
     tags: ['Swift', 'SwiftUI', 'AppKit'],
   },
@@ -279,7 +279,7 @@ export const projects = [
     tags: ['TypeScript', 'Agenda', 'Lokale opslag'],
   },
   {
-    title: 'Capstone Timer', image: timer, group: 'school', kind: 'School · individueel', period: 'Android',
+    title: 'Capstone Timer', ref: 'timer', image: timer, group: 'school', kind: 'School · individueel', period: 'Android',
     text: 'Ik bouwde een focustimer die vanzelf start als je je telefoon met het scherm naar beneden op tafel legt. Zodra de tijd om is, krijg je een melding.',
     contribution: 'De lichtsensor moet drie seconden lang minder dan 5 lux meten voordat de timer start. Zo begint de tijd pas te lopen als je de telefoon hebt weggelegd.',
     tags: ['Kotlin', 'Jetpack Compose', 'Lichtsensor', 'Room'],
@@ -303,6 +303,8 @@ export const evidence = [
   { id: 'hva', label: 'Hogeschool van Amsterdam', short: 'HvA-projecten', where: 'Software Engineering-projecten', href: '#ervaring' },
   { id: 'safeways', label: 'SafeWays (startup)', short: 'SafeWays', where: 'Schoolproject met twee partners', href: '#werk' },
   { id: 'wp', label: 'WordPress-websites', short: 'WordPress-websites', where: 'Persoonlijk en voor kleine bedrijven', href: '#werk' },
+  { id: 'bar', label: 'Bar Monitor', short: 'Bar Monitor', where: 'Persoonlijk project voor macOS', href: '#werk' },
+  { id: 'timer', label: 'Capstone Timer', short: 'Capstone Timer', where: 'Individueel schoolproject', href: '#werk' },
   { id: 'site', label: 'Deze site', short: 'deze site', where: 'Vue, Vite en Tailwind CSS', href: '#contact' },
 ]
 
@@ -314,8 +316,9 @@ export const skills = [
       { name: 'TypeScript', refs: ['foto', 'hva'] },
       { name: 'JavaScript', refs: ['site'] },
       { name: 'Dart', refs: ['foto'] },
-      { name: 'Kotlin', refs: ['ff'] },
+      { name: 'Kotlin', refs: ['ff', 'timer'] },
       { name: 'Java', refs: ['hva'] },
+      { name: 'Swift', refs: ['bar'] },
       { name: 'HTML', refs: ['site'] },
       { name: 'CSS', refs: ['site'] },
     ],
@@ -324,7 +327,8 @@ export const skills = [
     area: 'Mobiel',
     items: [
       { name: 'Flutter (iOS & Android)', refs: ['foto'] },
-      { name: 'Jetpack Compose', refs: ['ff'] },
+      { name: 'Jetpack Compose', refs: ['ff', 'timer'] },
+      { name: 'Room', refs: ['timer'] },
       { name: 'MVVM', refs: ['ff'] },
       { name: 'Bluetooth LE', refs: ['ff'] },
     ],
@@ -336,6 +340,8 @@ export const skills = [
       { name: 'Lit', refs: ['hva'] },
       { name: 'Tailwind CSS', refs: ['site'] },
       { name: 'Electron', refs: ['foto'] },
+      { name: 'SwiftUI', refs: ['bar'] },
+      { name: 'AppKit', refs: ['bar'] },
     ],
   },
   {
@@ -435,7 +441,7 @@ export const stage = {
   goTo: 'Ga naar',
   back: 'Terug naar het begin',
   workLead: 'Van mijn eigen fotobibliotheek tot opdrachten voor de HvA.',
-  xpLead: 'Voor Forward Football koppelde ik een Android-app aan sporttrackers. Aan de HvA bouwde ik samen met andere studenten webapps. In mijn vrije tijd werk ik veel aan eigen projecten, zoals de foto-app HomeRoll en de planner Morrow.',
+  xpLead: 'Voor Forward Football bouwde ik in een team een Android-app die sporttrackers uitleest. Aan de HvA bouwde ik samen met andere studenten webapps. In mijn vrije tijd werk ik veel aan eigen projecten, zoals de foto-app HomeRoll en de planner Morrow.',
   ownProject: 'Eigen project',
   thisSite: 'Deze site',
   thisSiteText: 'Dit cv zelf: een filmrol die met de pagina meeloopt en elke sectie projecteert.',

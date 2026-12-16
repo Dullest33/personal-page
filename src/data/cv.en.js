@@ -108,8 +108,8 @@ export const experience = withCopy(nl.experience, [
     'For HomeRoll I develop both the mobile gallery and the server that saves photos to your own computer.',
   ] },
   { role: 'Android developer (semester project)', period: 'Feb 2025 – Jun 2025', highlight: '8.5', points: [
-    'The Android app reads and manages UWB trackers over Bluetooth LE.',
-    'I built it in Kotlin with Jetpack Compose and MVVM. I used GATT and the TLV protocol to communicate with the trackers. The project received an 8.5.',
+    'As part of a team, I built an Android app that reads and manages the UWB trackers of sports sensors over Bluetooth LE.',
+    'We built it in Kotlin with Jetpack Compose and MVVM. We used GATT and the TLV protocol to communicate with the trackers. The project received an 8.5.',
   ] },
   { role: 'Software Engineering projects', org: amsterdam, period: '2023 – present', points: [
     'I worked in Scrum teams on Figma prototypes, Vue and Lit interfaces, and APIs in Java and Spring Boot.',
@@ -138,6 +138,8 @@ export const evidence = withCopy(nl.evidence, [
   { label: amsterdam, short: 'University projects', where: 'Software Engineering projects' },
   { where: 'School project with two partners' },
   { label: 'WordPress websites', short: 'WordPress websites', where: 'Personal and small business projects' },
+  { where: 'Personal project for macOS' },
+  { where: 'Individual school project' },
   { label: 'This site', short: 'this site', where: 'Vue, Vite and Tailwind CSS' },
 ])
 
@@ -172,7 +174,7 @@ export const stage = {
   skillsLead: 'Select a skill to see where I used it, or select a project to see what I did there.',
   sources: 'Sources', toBuild: 'See how it’s built', goTo: 'Go to', back: 'Back to the start',
   workLead: 'From my own photo library to projects at university.',
-  xpLead: 'For Forward Football, I connected an Android app to sports trackers. At university, I built web apps with other students. In my spare time I work on projects such as the HomeRoll photo app and the Morrow planner.',
+  xpLead: 'For Forward Football, I built an Android app in a team that reads sports trackers. At university, I built web apps with other students. In my spare time I work on projects such as the HomeRoll photo app and the Morrow planner.',
   ownProject: 'Personal project', thisSite: 'This site',
   thisSiteText: 'An interactive portfolio with a film reel that moves with the page and projects each section.',
 }
