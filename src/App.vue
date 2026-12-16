@@ -13,30 +13,8 @@ const Q = matchMedia('(max-width: 1040px)')
 const compact = ref(Q.matches)
 const active = ref(0)
 const flashKey = ref(0)
-const idle = ref(false)
-const activityEvents = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'scroll']
-let idleTimer
-let lastActivity
-const idleDelay = 4000
 const target = ref(0)
 let sectionCenters = []
-
-function recordActivity() {
-  if (!compact.value) return
-  lastActivity = performance.now()
-  idle.value = false
-  if (!idleTimer) idleTimer = setTimeout(checkIdle, idleDelay)
-}
-
-function checkIdle() {
-  const remaining = idleDelay - (performance.now() - lastActivity)
-  if (remaining > 0) {
-    idleTimer = setTimeout(checkIdle, remaining)
-  } else {
-    idleTimer = undefined
-    idle.value = true
-  }
-}
 
 // Doorlopende rolpositie uit de scroll: 0 als het midden van de eerste sectie in het midden van
 // het scherm staat, 1 voor de tweede, enzovoort, met alles daartussen.
@@ -90,10 +68,6 @@ function scrubTo(p) {
 let ro
 function onMq() {
   compact.value = Q.matches
-  clearTimeout(idleTimer)
-  idleTimer = undefined
-  idle.value = false
-  recordActivity()
 }
 onMounted(() => {
   document.getElementById(location.hash.slice(1))?.scrollIntoView()
@@ -104,8 +78,6 @@ onMounted(() => {
   addEventListener('scroll', update, { passive: true })
   addEventListener('resize', measureSections)
   addEventListener('popstate', syncLanguageFromUrl)
-  activityEvents.forEach(event => addEventListener(event, recordActivity, { passive: true }))
-  recordActivity()
   Q.addEventListener('change', onMq)
 })
 onBeforeUnmount(() => {
@@ -113,19 +85,17 @@ onBeforeUnmount(() => {
   removeEventListener('scroll', update)
   removeEventListener('resize', measureSections)
   removeEventListener('popstate', syncLanguageFromUrl)
-  clearTimeout(idleTimer)
-  activityEvents.forEach(event => removeEventListener(event, recordActivity))
   Q.removeEventListener('change', onMq)
 })
 </script>
 
 <template>
-  <Ambient :active="active" :compact="compact" :flash-key="flashKey" :class="{ 'rig-idle': idle }" />
+  <Ambient :active="active" :compact="compact" :flash-key="flashKey" />
   <aside v-if="!compact" class="rig-col">
     <FilmRig kind="column" :get-target="getTarget" :scrub-to="scrubTo" :active="active" @select="go" />
   </aside>
   <Page :active="active" :compact="compact" />
-  <div v-if="compact" class="rig-bar" :class="{ 'rig-idle': idle }">
+  <div v-if="compact" class="rig-bar">
     <FilmRig kind="bar" :get-target="getTarget" :scrub-to="scrubTo" :active="active" @select="go" />
   </div>
   <Popup />

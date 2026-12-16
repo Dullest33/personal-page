@@ -215,10 +215,6 @@ button {
     opacity: 1;
   }
 }
-.ambient.rig-idle .beam {
-  opacity: 0;
-  transition: opacity .35s ease;
-}
 .beam-sway {
   position: absolute;
   inset: -20%;
@@ -347,10 +343,7 @@ html:has(.is-grabbing) {
   inset: 0;
 }
 .rig-bar .rig-wrap {
-  transition: transform .45s var(--ease);
-}
-.rig-bar.rig-idle .rig-wrap:not(.is-grabbing) {
-  transform: translateY(calc(100% + env(safe-area-inset-bottom)));
+  touch-action: pan-y;
 }
 @media (max-width: 1040px) and (hover: none) and (pointer: coarse) {
   .ambient.is-compact {
@@ -365,11 +358,6 @@ html:has(.is-grabbing) {
   .page-header.is-compact::before {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rig-bar .rig-wrap {
-    transition: none;
   }
 }
 .rig-svg {

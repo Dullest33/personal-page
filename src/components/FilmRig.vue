@@ -107,10 +107,8 @@ function measureLight() {
   }
   const [l1, , , l2] = R.beam
   const l = tr([(l1[0] + l2[0]) / 2, (l1[1] + l2[1]) / 2])
-  const rigTop = wrap.value.parentElement.getBoundingClientRect().top
-  const slideOffset = svg.getBoundingClientRect().top - rigTop
   light.x = l.x
-  light.y = l.y - slideOffset
+  light.y = l.y
   if (props.kind === 'bar') {
     // Op mobiel wijst de lens recht omhoog: een brede waaier naar boven, iets naar rechts.
     light.a1 = -55
@@ -207,25 +205,24 @@ function unitsPerPx() {
   const [W, H] = rig.value.vb
   return Math.max(W / r.width, H / r.height) // preserveAspectRatio "meet"
 }
-function onDown(e) {
-  if (e.button !== 0 || !e.isPrimary || !rig.value) return
+function beginDrag(point, id, el = null) {
+  if (!rig.value) return
   cancelAnimationFrame(inertiaRaf)
   inertia = 0
   rolling = false
-  Object.assign(drag, { on: true, moved: false, x: e.clientX, y: e.clientY, pos0: props.getTarget(), id: e.pointerId, el: e.currentTarget, units: unitsPerPx(), samples: [] })
+  Object.assign(drag, { on: true, moved: false, x: point.clientX, y: point.clientY, pos0: props.getTarget(), id, el, units: unitsPerPx(), samples: [] })
   pos = drag.pos0
 }
-function onMove(e) {
-  if (!drag.on || e.pointerId !== drag.id) return
-  const dx = e.clientX - drag.x
-  const dy = e.clientY - drag.y
+function moveDrag(point, event) {
+  const dx = point.clientX - drag.x
+  const dy = point.clientY - drag.y
   if (!drag.moved) {
     if (mobile ? Math.abs(dx) < 5 || Math.abs(dx) <= Math.abs(dy) : Math.hypot(dx, dy) < 4) return
     drag.moved = true
     grabbing.value = true
-    drag.el.setPointerCapture?.(e.pointerId)
+    drag.el?.setPointerCapture?.(drag.id)
   }
-  e.preventDefault()
+  event.preventDefault()
   // De film loopt naar de projector toe: in de kolom omhoog, in de balk naar links.
   const along = props.kind === 'column' ? -dy : -dx
   // De film slingert, dus per pixel schuift hij iets meer dan de rechte afstand.
@@ -239,8 +236,8 @@ function onMove(e) {
     requestTransport()
   } else props.scrubTo(pos)
 }
-function onUp(e) {
-  if (!drag.on || (e && e.pointerId !== drag.id)) return
+function finishDrag(cancelled = false) {
+  if (!drag.on) return
   drag.on = false
   grabbing.value = false
   requestTransport()
@@ -252,7 +249,7 @@ function onUp(e) {
   const s = drag.samples
   let v = s.length > 1 ? (s[s.length - 1].p - s[0].p) / Math.max(16, s[s.length - 1].t - s[0].t) : 0
   v = Math.max(-0.003, Math.min(0.003, v)) // hooguit ~3 rollen per seconde nagloeien
-  if (e?.type === 'pointercancel' || reduced || performance.now() - s.at(-1)?.t > 100 || Math.abs(v) < 0.0004) return
+  if (cancelled || reduced || performance.now() - s.at(-1)?.t > 100 || Math.abs(v) < 0.0004) return
   inertia = 1
   let t0 = performance.now()
   const glide = (now) => {
@@ -267,10 +264,51 @@ function onUp(e) {
   }
   inertiaRaf = requestAnimationFrame(glide)
 }
+
+function onDown(e) {
+  if (e.button === 0 && e.isPrimary && !(mobile && e.pointerType === 'touch')) {
+    beginDrag(e, e.pointerId, e.currentTarget)
+  }
+}
+function onMove(e) {
+  if (drag.on && drag.el && drag.id === e.pointerId) moveDrag(e, e)
+}
+function onUp(e) {
+  if (drag.el && drag.id === e.pointerId) finishDrag(e.type !== 'pointerup')
+}
+
+// Use touch events for the mobile rail instead of capturing pointers on SVG.
+function onTouchStart(e) {
+  if (e.touches.length !== 1) {
+    if (!drag.el) finishDrag(true)
+    return
+  }
+  if (!mobile || !e.target.closest('.film-grip')) return
+  const touch = e.changedTouches[0]
+  beginDrag(touch, touch.identifier)
+}
+function onTouchMove(e) {
+  if (!mobile || !drag.on || drag.el) return
+  const touch = Array.from(e.changedTouches).find(point => point.identifier === drag.id)
+  if (!touch) return
+  if (!e.cancelable) {
+    finishDrag(true)
+    return
+  }
+  moveDrag(touch, e)
+}
+function onTouchEnd(e) {
+  if (mobile && !drag.el && Array.from(e.changedTouches).some(point => point.identifier === drag.id)) {
+    if (drag.moved && e.cancelable) e.preventDefault()
+    finishDrag(e.type === 'touchcancel')
+  }
+}
 function stopGlide() {
   if (!inertia) return
   cancelAnimationFrame(inertiaRaf)
   inertia = 0
+  rolling = false
+  requestTransport()
 }
 function onFrameClick(i) {
   if (drag.moved) return
@@ -287,6 +325,7 @@ onMounted(() => {
   })
   ro.observe(wrap.value)
   addEventListener('wheel', stopGlide, { passive: true })
+  if (mobile) addEventListener('touchstart', stopGlide, { passive: true })
   addEventListener('resize', measureLight)
 })
 watch(rig, async () => {
@@ -299,6 +338,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
   cancelAnimationFrame(inertiaRaf)
   removeEventListener('wheel', stopGlide)
+  if (mobile) removeEventListener('touchstart', stopGlide)
   removeEventListener('resize', measureLight)
 })
 
@@ -306,7 +346,9 @@ const reel = computed(() => sections.value[props.active])
 </script>
 
 <template>
-  <div ref="wrap" class="rig-wrap" :class="{ 'is-grabbing': grabbing }">
+  <div ref="wrap" class="rig-wrap" :class="{ 'is-grabbing': grabbing }"
+    @touchstart.passive="onTouchStart" @touchmove="onTouchMove"
+    @touchend="onTouchEnd" @touchcancel="onTouchEnd">
     <svg
       v-if="rig && geo"
       ref="svgEl"
