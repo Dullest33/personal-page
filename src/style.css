@@ -127,11 +127,14 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scrollbar-gutter: stable;
+  /* De pagina schuift nooit opzij, ook niet als iets (zoals de lichtbundel) breder is dan het scherm. */
+  overflow-x: clip;
 }
 html:has(dialog[open]) {
   overflow: hidden;
 }
 body {
+  overflow-x: clip;
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -183,6 +186,10 @@ button {
 /* ---------- het gekleurde licht over de pagina ---------- */
 /* Alleen verlopen, geen blur-filters; animaties alleen op transform en opacity. */
 .ambient {
+  /* Waar de lens staat. --bx/--by is hetzelfde punt binnen de ruimere, meebewegende bundellaag. */
+  --ly: var(--ly-px);
+  --bx: calc(var(--lx) + 20vw);
+  --by: calc(var(--ly) + 20vh);
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -312,7 +319,7 @@ button {
 .beam-sway {
   position: absolute;
   inset: -20%;
-  transform-origin: calc(var(--lx) + 20vw) calc(var(--ly) + 20vh);
+  transform-origin: var(--bx) var(--by);
   animation: sway 13s var(--ease-io) infinite alternate;
   will-change: transform;
 }
@@ -325,7 +332,7 @@ button {
 .beam-core,
 .beam-flash {
   background: conic-gradient(
-      from var(--a1) at calc(var(--lx) + 20vw) calc(var(--ly) + 20vh),
+      from var(--a1) at var(--bx) var(--by),
       rgb(255 195 215 / 0.000) calc(var(--span) * 0.000),
       rgb(255 197 210 / 0.006) calc(var(--span) * 0.042),
       rgb(255 200 205 / 0.024) calc(var(--span) * 0.083),
@@ -355,7 +362,7 @@ button {
 }
 .beam-tint {
   background: conic-gradient(
-    from var(--a1) at calc(var(--lx) + 20vw) calc(var(--ly) + 20vh),
+    from var(--a1) at var(--bx) var(--by),
     color-mix(in srgb, var(--tint) 0.0%, transparent) calc(var(--span) * 0.000),
     color-mix(in srgb, var(--tint) 0.0%, transparent) calc(var(--span) * 0.042),
     color-mix(in srgb, var(--tint) 0.0%, transparent) calc(var(--span) * 0.083),
@@ -386,14 +393,14 @@ button {
 }
 .beam-rays {
   background: repeating-conic-gradient(
-    from var(--a1) at calc(var(--lx) + 20vw) calc(var(--ly) + 20vh),
+    from var(--a1) at var(--bx) var(--by),
     rgb(255 255 255 / 0) 0deg,
     rgb(255 250 240 / 0.3) 2deg,
     rgb(255 255 255 / 0) 4.5deg,
     rgb(255 255 255 / 0) 7deg
   );
-  mask-image: radial-gradient(circle at calc(var(--lx) + 20vw) calc(var(--ly) + 20vh), transparent 40px, #000 260px, rgb(0 0 0 / 0.4) 60vmax, transparent 100vmax), conic-gradient(from var(--a1) at calc(var(--lx) + 20vw) calc(var(--ly) + 20vh), rgb(0 0 0 / 0.000) calc(var(--span) * 0.000), rgb(0 0 0 / 0.038) calc(var(--span) * 0.062), rgb(0 0 0 / 0.146) calc(var(--span) * 0.125), rgb(0 0 0 / 0.309) calc(var(--span) * 0.188), rgb(0 0 0 / 0.500) calc(var(--span) * 0.250), rgb(0 0 0 / 0.691) calc(var(--span) * 0.312), rgb(0 0 0 / 0.854) calc(var(--span) * 0.375), rgb(0 0 0 / 0.962) calc(var(--span) * 0.438), rgb(0 0 0 / 1.000) calc(var(--span) * 0.500), rgb(0 0 0 / 0.962) calc(var(--span) * 0.562), rgb(0 0 0 / 0.854) calc(var(--span) * 0.625), rgb(0 0 0 / 0.691) calc(var(--span) * 0.688), rgb(0 0 0 / 0.500) calc(var(--span) * 0.750), rgb(0 0 0 / 0.309) calc(var(--span) * 0.812), rgb(0 0 0 / 0.146) calc(var(--span) * 0.875), rgb(0 0 0 / 0.038) calc(var(--span) * 0.938), rgb(0 0 0 / 0.000) calc(var(--span) * 1.000));
-  -webkit-mask-image: radial-gradient(circle at calc(var(--lx) + 20vw) calc(var(--ly) + 20vh), transparent 40px, #000 260px, rgb(0 0 0 / 0.4) 60vmax, transparent 100vmax), conic-gradient(from var(--a1) at calc(var(--lx) + 20vw) calc(var(--ly) + 20vh), rgb(0 0 0 / 0.000) calc(var(--span) * 0.000), rgb(0 0 0 / 0.038) calc(var(--span) * 0.062), rgb(0 0 0 / 0.146) calc(var(--span) * 0.125), rgb(0 0 0 / 0.309) calc(var(--span) * 0.188), rgb(0 0 0 / 0.500) calc(var(--span) * 0.250), rgb(0 0 0 / 0.691) calc(var(--span) * 0.312), rgb(0 0 0 / 0.854) calc(var(--span) * 0.375), rgb(0 0 0 / 0.962) calc(var(--span) * 0.438), rgb(0 0 0 / 1.000) calc(var(--span) * 0.500), rgb(0 0 0 / 0.962) calc(var(--span) * 0.562), rgb(0 0 0 / 0.854) calc(var(--span) * 0.625), rgb(0 0 0 / 0.691) calc(var(--span) * 0.688), rgb(0 0 0 / 0.500) calc(var(--span) * 0.750), rgb(0 0 0 / 0.309) calc(var(--span) * 0.812), rgb(0 0 0 / 0.146) calc(var(--span) * 0.875), rgb(0 0 0 / 0.038) calc(var(--span) * 0.938), rgb(0 0 0 / 0.000) calc(var(--span) * 1.000));
+  mask-image: radial-gradient(circle at var(--bx) var(--by), transparent 40px, #000 260px, rgb(0 0 0 / 0.4) 60vmax, transparent 100vmax), conic-gradient(from var(--a1) at var(--bx) var(--by), rgb(0 0 0 / 0.000) calc(var(--span) * 0.000), rgb(0 0 0 / 0.038) calc(var(--span) * 0.062), rgb(0 0 0 / 0.146) calc(var(--span) * 0.125), rgb(0 0 0 / 0.309) calc(var(--span) * 0.188), rgb(0 0 0 / 0.500) calc(var(--span) * 0.250), rgb(0 0 0 / 0.691) calc(var(--span) * 0.312), rgb(0 0 0 / 0.854) calc(var(--span) * 0.375), rgb(0 0 0 / 0.962) calc(var(--span) * 0.438), rgb(0 0 0 / 1.000) calc(var(--span) * 0.500), rgb(0 0 0 / 0.962) calc(var(--span) * 0.562), rgb(0 0 0 / 0.854) calc(var(--span) * 0.625), rgb(0 0 0 / 0.691) calc(var(--span) * 0.688), rgb(0 0 0 / 0.500) calc(var(--span) * 0.750), rgb(0 0 0 / 0.309) calc(var(--span) * 0.812), rgb(0 0 0 / 0.146) calc(var(--span) * 0.875), rgb(0 0 0 / 0.038) calc(var(--span) * 0.938), rgb(0 0 0 / 0.000) calc(var(--span) * 1.000));
+  -webkit-mask-image: radial-gradient(circle at var(--bx) var(--by), transparent 40px, #000 260px, rgb(0 0 0 / 0.4) 60vmax, transparent 100vmax), conic-gradient(from var(--a1) at var(--bx) var(--by), rgb(0 0 0 / 0.000) calc(var(--span) * 0.000), rgb(0 0 0 / 0.038) calc(var(--span) * 0.062), rgb(0 0 0 / 0.146) calc(var(--span) * 0.125), rgb(0 0 0 / 0.309) calc(var(--span) * 0.188), rgb(0 0 0 / 0.500) calc(var(--span) * 0.250), rgb(0 0 0 / 0.691) calc(var(--span) * 0.312), rgb(0 0 0 / 0.854) calc(var(--span) * 0.375), rgb(0 0 0 / 0.962) calc(var(--span) * 0.438), rgb(0 0 0 / 1.000) calc(var(--span) * 0.500), rgb(0 0 0 / 0.962) calc(var(--span) * 0.562), rgb(0 0 0 / 0.854) calc(var(--span) * 0.625), rgb(0 0 0 / 0.691) calc(var(--span) * 0.688), rgb(0 0 0 / 0.500) calc(var(--span) * 0.750), rgb(0 0 0 / 0.309) calc(var(--span) * 0.812), rgb(0 0 0 / 0.146) calc(var(--span) * 0.875), rgb(0 0 0 / 0.038) calc(var(--span) * 0.938), rgb(0 0 0 / 0.000) calc(var(--span) * 1.000));
   mask-composite: intersect;
   -webkit-mask-composite: source-in;
   opacity: 0.3;
@@ -441,6 +448,11 @@ html:has(.is-grabbing) {
 }
 @media (max-width: 1040px) and (hover: none) and (pointer: coarse) {
   .ambient.is-compact {
+    /* De lens hangt hier aan de onderrand, net als de projectorbalk zelf. Zo schuift het licht
+       precies mee als de adresbalk van de telefoon in- of uitklapt, zonder op een meting te wachten. */
+    --ly: calc(100% - env(safe-area-inset-bottom) - var(--lb));
+    --bx: var(--lx);
+    --by: var(--ly);
     /* Dezelfde gekleurde bundel als op desktop, maar als stilstaand beeld: geen maskers, geen
        bewegende lagen en geen kleurovergang per frame. Hij wordt één keer getekend en daarna
        alleen nog meegeschoven, dus scrollen blijft soepel. */
@@ -460,6 +472,7 @@ html:has(.is-grabbing) {
       }
     }
     .beam-sway {
+      inset: 0;
       animation: none;
       will-change: auto;
     }

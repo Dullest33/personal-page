@@ -122,6 +122,7 @@ function measureLight() {
   const l = tr([(l1[0] + l2[0]) / 2, (l1[1] + l2[1]) / 2])
   light.x = l.x
   light.y = l.y
+  light.bottom = Math.round((wrap.value.getBoundingClientRect().bottom - l.y) * 10) / 10
   if (props.kind === 'bar') {
     // Op mobiel wijst de lens omhoog en iets naar rechts: een brede waaier rond die richting.
     light.a1 = R.tilt - 65

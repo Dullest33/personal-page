@@ -10,7 +10,8 @@ import { light } from '../light.js'
 const props = defineProps({ active: Number, compact: Boolean, flashKey: Number })
 const vars = computed(() => ({
   '--lx': `${light.x}px`,
-  '--ly': `${light.y}px`,
+  '--ly-px': `${light.y}px`,
+  '--lb': `${light.bottom}px`,
   '--a1': `${light.a1}deg`,
   '--span': `${light.a2 - light.a1}deg`,
   '--tint': HUES[props.active % HUES.length],
