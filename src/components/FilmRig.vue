@@ -38,8 +38,21 @@ const filmRef = ref(null)
 const holesRef = ref(null)
 const frameEls = []
 const reelEls = []
-let pos = mobile || reduced ? props.getTarget() : -3
-let rolling = !mobile && !reduced
+let pos = props.getTarget()
+let rolling = false
+// Intro: de film rolt bij het laden uit de projector, de aanloopstrook voorop en de frames erachteraan.
+// Een clip-pad haaks op de film verbergt wat nog in de projector zit; daarna gaat het clip-pad weg.
+const INTRO_DELAY = 500
+const INTRO_MS = 2600
+const clipId = `film-intro-${props.kind}`
+const clipRef = ref(null)
+const introOn = ref(!reduced)
+let intro = !reduced
+let introT0 = 0
+function endIntro() {
+  intro = false
+  introOn.value = false
+}
 let reelAngle = 0
 let raf = 0
 let tick
@@ -149,7 +162,26 @@ function transport() {
     flushDragScroll()
     const t = drag.on || inertia ? pos : props.getTarget()
     const prev = Number.isNaN(last) ? pos : last
-    if (rolling) {
+    if (intro) {
+      const now = performance.now()
+      introT0 ||= now + INTRO_DELAY
+      const p = Math.min(1, Math.max(0, (now - introT0) / INTRO_MS))
+      const hidden = Math.pow(1 - p, 3) * trackLength
+      pos = t + hidden / g0.sp
+      if (p >= 1) endIntro()
+      else if (p > 0 && clipRef.value) {
+        const tip = path.getPointAtLength(hidden)
+        const a = path.getPointAtLength(Math.max(0, hidden - 6))
+        const b = path.getPointAtLength(Math.min(trackLength, hidden + 6))
+        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1
+        const ux = ((b.x - a.x) / d) * 4000
+        const uy = ((b.y - a.y) / d) * 4000
+        clipRef.value.setAttribute('points', [
+          [tip.x - uy, tip.y + ux], [tip.x + uy, tip.y - ux],
+          [tip.x + uy + ux, tip.y - ux + uy], [tip.x - uy + ux, tip.y + ux + uy],
+        ].map(q => q.map(n => n.toFixed(1)).join(',')).join(' '))
+      }
+    } else if (rolling) {
       pos += (t - pos) * 0.075
       if (Math.abs(t - pos) < 0.002) rolling = false
     } else if (!drag.on && !inertia) {
@@ -182,7 +214,7 @@ function transport() {
       reelEls[0]?.setAttribute('transform', `rotate(${reelAngle.toFixed(2)})`)
       reelEls[1]?.setAttribute('transform', `rotate(${((reelAngle * 74) / 46).toFixed(2)})`)
     }
-    if (!mobile || rolling) requestTransport()
+    if (!mobile || rolling || intro) requestTransport()
   }
   tick() // meteen neerleggen; animatieframes kunnen gepauzeerd zijn (achtergrondtabblad)
 }
@@ -210,6 +242,7 @@ function beginDrag(point, id, el = null) {
   cancelAnimationFrame(inertiaRaf)
   inertia = 0
   rolling = false
+  endIntro()
   Object.assign(drag, { on: true, moved: false, x: point.clientX, y: point.clientY, pos0: props.getTarget(), id, el, units: unitsPerPx(), samples: [] })
   pos = drag.pos0
 }
@@ -360,6 +393,8 @@ const reel = computed(() => sections.value[props.active])
       @pointercancel="onUp"
       @lostpointercapture="onUp"
     >
+      <clipPath :id="clipId" clipPathUnits="userSpaceOnUse"><polygon ref="clipRef" points="" /></clipPath>
+      <g :clip-path="introOn ? `url(#${clipId})` : undefined">
       <g fill="none" class="film-grip" @pointerdown="onDown">
         <path ref="filmRef" :d="rig.film" stroke="#353332" :stroke-width="154 * rig.k" />
         <path :d="rig.film" stroke="#fffdf8" :stroke-width="141 * rig.k" />
@@ -392,6 +427,8 @@ const reel = computed(() => sections.value[props.active])
             stroke-width="4" stroke-linecap="round" />
         </g>
       </g>
+      </g>
+      <g :class="{ 'projector-in': !reduced }">
       <Projector
         v-bind="rig.projector"
         :class="{ 'film-grip': mobile }"
@@ -400,6 +437,7 @@ const reel = computed(() => sections.value[props.active])
         :no="reel.no"
         :register-reel="(i) => (el) => (reelEls[i] = el)"
       />
+      </g>
     </svg>
   </div>
 </template>

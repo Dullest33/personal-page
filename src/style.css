@@ -559,6 +559,55 @@ html:has(.is-grabbing) {
   animation-play-state: paused !important;
 }
 
+/* Blokken met data-rv wachten daarnaast tot ze zelf in beeld komen (reveal.js). */
+[data-rv]:not([data-seen]),
+[data-rv]:not([data-seen])::before,
+[data-rv]:not([data-seen]) *,
+[data-rv]:not([data-seen]) *::before {
+  animation-play-state: paused !important;
+}
+.rise[data-rv],
+.xp-row[data-rv],
+.xp-row[data-rv]::before {
+  animation-delay: var(--rd, 0s);
+}
+/* 'backwards': na afloop gelden de gewone stijlen weer, zodat hover-transforms blijven werken. */
+[data-rv='up'] { animation: rise 1s var(--ease) var(--rd, 0s) backwards; }
+[data-rv='tile'] { animation: tileIn 1.1s var(--ease) var(--rd, 0s) backwards; }
+[data-rv='tilt'] { animation: tiltIn 1.1s var(--ease) var(--rd, 0s) backwards; }
+[data-rv='left'] { animation: slideIn 0.9s var(--ease) var(--rd, 0s) backwards; }
+[data-rv='zoom'] { animation: zoomIn 1.3s var(--ease) var(--rd, 0s) backwards; }
+[data-rv='wipe'] { animation: wipeIn 1.4s var(--ease) var(--rd, 0s) backwards; }
+[data-rv='tile'] img { animation: artIn 1.6s var(--ease) var(--rd, 0s) backwards; }
+
+/* De projector zakt op zijn plek; daarna rolt de film eruit (FilmRig.vue). */
+.projector-in {
+  animation: projectorIn 0.9s var(--ease) both;
+  .rig-bar & { --drop: 26px; }
+}
+
+/* Voortgangslijn onder de kopbalk en een wegschuivende intro, gekoppeld aan de scrollpositie. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .page-header::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 -1px calc(-1 * var(--col));
+      height: 2px;
+      background: var(--spectrum);
+      transform-origin: left;
+      animation: lineDraw linear both;
+      animation-timeline: scroll(root);
+      @media (max-width: 1040px) { left: 0; }
+    }
+    .sec-hero .about {
+      animation: heroOut linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 90%;
+    }
+  }
+}
+
 /* ---------- kopbalk ---------- */
 .logo-mark {
   width: 0.8em;
@@ -1021,6 +1070,8 @@ html:has(.is-grabbing) {
   display: flex;
   gap: 1rem;
   overflow-x: auto;
+  /* Anders geeft de binnenkomende animatie van de schermen even een verticale scrollbalk. */
+  overflow-y: hidden;
   padding: 0.4rem 0.2rem 1.2rem;
   scroll-snap-type: x mandatory;
   margin-bottom: 2.5rem;
@@ -1888,6 +1939,30 @@ html:has(.is-grabbing) {
 }
 
 /* ---------- keyframes ---------- */
+@keyframes projectorIn {
+  0% { opacity: 0; transform: translateY(var(--drop, -34px)); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes tiltIn {
+  from { opacity: 0; transform: translate3d(0, 56px, 0) rotate(5deg) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translate3d(-28px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes zoomIn {
+  from { opacity: 0; transform: scale(0.94); clip-path: inset(12% 6% round 1.25rem); }
+  to { opacity: 1; transform: none; clip-path: inset(0 round 1.25rem); }
+}
+@keyframes wipeIn {
+  from { opacity: 0; transform: translate3d(0, 40px, 0); clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+}
+@keyframes heroOut {
+  to { opacity: 0.15; transform: translate3d(0, -48px, 0) scale(0.97); }
+}
 @keyframes introFade {
   from { opacity: 0; transform: translateY(0.5em); }
   to { opacity: 1; transform: none; }

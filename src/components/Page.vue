@@ -3,6 +3,7 @@ import ZoomImage from './ZoomImage.vue'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { copy, language, setLanguage } from '../data/locale.js'
 import { evidenceById, openPopup, openSource } from '../popup.js'
+import { watchReveals } from '../reveal.js'
 import portrait from '../assets/profile.jpg'
 import PageSection from './PageSection.vue'
 import Headline from './Headline.vue'
@@ -16,6 +17,8 @@ const go = inject('go')
 
 // Eén donkere pil die tussen de navigatieknoppen schuift, in plaats van van kleur te wisselen.
 const navEl = ref(null)
+const pageEl = ref(null)
+let stopReveals
 const ind = ref({ opacity: 0 })
 function placeInd() {
   const b = navEl.value?.querySelectorAll('.nav-pill')[props.active]
@@ -26,10 +29,12 @@ watch(() => [props.active, props.compact, language.value], () => nextTick(placeI
 onMounted(() => {
   document.fonts?.ready.then(placeInd)
   placeInd()
+  stopReveals = watchReveals(pageEl.value)
   addEventListener('resize', placeInd)
   document.addEventListener('pointerdown', closeMenuFromOutside)
 })
 onBeforeUnmount(() => {
+  stopReveals?.()
   removeEventListener('resize', placeInd)
   document.removeEventListener('pointerdown', closeMenuFromOutside)
 })
@@ -59,7 +64,7 @@ const tiles = computed(() => [
 </script>
 
 <template>
-  <main class="page">
+  <main ref="pageEl" class="page">
     <header class="page-header" :class="{ 'is-compact': compact }">
       <button type="button" class="header-brand" :aria-label="`${profile.name}, ${profile.role}, ${ui.toTop}`" @click="go(0)">
         <span class="brand-name">{{ profile.name }}</span>
@@ -242,11 +247,11 @@ const tiles = computed(() => [
                   v-if="s.refs.length"
                   type="button"
                   class="chip chip-btn pop"
-                  :style="d(i + j * 0.5 + 3)"
+                  :style="d(j * 0.4 + 1)"
                   :aria-label="`${s.name}, ${ui.usedIn} ${s.refs.map((r) => evidenceById[r].short).join(', ')}`"
                   @click="openPopup('skill', { ...s, area: a.area }, $event)"
                 >{{ s.name }}<sup>{{ nums(s.refs) }}</sup></button>
-                <span v-else class="chip chip-none pop" :style="d(i + j * 0.5 + 3)" :title="stage.noSource">{{ s.name }}</span>
+                <span v-else class="chip chip-none pop" :style="d(j * 0.4 + 1)" :title="stage.noSource">{{ s.name }}</span>
               </template>
             </div>
           </li>
