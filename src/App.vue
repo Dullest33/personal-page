@@ -51,9 +51,10 @@ function go(i) {
   if (!el) return
   if (location.hash !== '#' + el.id) history.pushState(null, '', '#' + el.id)
   el.focus({ preventScroll: true })
-  const top = i === 0 ? 0 : el.getBoundingClientRect().top + scrollY - 64
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+  const behavior = reduced ? 'instant' : 'smooth'
+  if (i === 0) scrollTo({ top: 0, behavior })
+  else el.scrollIntoView({ behavior, block: 'start' })
 }
 provide('go', go)
 const getTarget = () => target

@@ -426,7 +426,7 @@ html:has(.is-grabbing) {
     justify-self: end;
   }
   /* Op desktop staat het merk boven de filmkolom, links in de balk. */
-  > .brand-pill {
+  > .header-brand {
     position: absolute;
     top: 50%;
     left: calc(-1 * var(--col) + 1.1rem);
@@ -436,7 +436,7 @@ html:has(.is-grabbing) {
   &.is-compact {
     display: flex;
     justify-content: space-between;
-    > .brand-pill {
+    > .header-brand {
       position: relative;
       inset: auto;
       translate: none;
@@ -444,47 +444,12 @@ html:has(.is-grabbing) {
     }
   }
 }
-.brand-pill {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
+.header-brand {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
   min-width: 0;
-  padding: 0.25rem 0.95rem 0.25rem 0.25rem;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.6);
-  transition:
-    background 0.35s var(--ease),
-    border-color 0.35s var(--ease),
-    box-shadow 0.35s var(--ease);
-  &:hover {
-    background: #fff;
-    border-color: rgb(28 25 22 / 0.14);
-    box-shadow: 0 0.5rem 1.4rem -0.9rem rgb(60 40 20 / 0.35);
-  }
-}
-/* Portret met een dunne spectrumring, die bij hover langzaam draait. */
-.brand-ava {
-  position: relative;
-  flex: none;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 999px;
-  padding: 2px;
-  background: conic-gradient(from 200deg, #ff8a3d, #ff5f6d, #c86bff, #5b8cff, #2fc4a8, #ffb43d, #ff8a3d);
-  img {
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
-    border: 2px solid #fff;
-    object-fit: cover;
-    object-position: 50% 30%;
-  }
-}
-.brand-txt {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+  gap: .2rem;
   line-height: 1.15;
 }
 .brand-name {
@@ -2238,22 +2203,56 @@ html:has(.is-grabbing) {
   figcaption { margin-top: .75rem; color: var(--color-muted); font-size: .9rem; }
 }
 @media (max-width: 1040px) {
+  :root { --hdr: calc(3.75rem + env(safe-area-inset-top)); }
   .rig-bar {
     bottom: env(safe-area-inset-bottom);
   }
   html { scroll-padding-bottom: calc(var(--bar) + env(safe-area-inset-bottom)); }
   .page { padding-bottom: calc(var(--bar) + env(safe-area-inset-bottom)); }
-  .sec-hero { padding-top: 1.25rem; }
+  .page-header.is-compact {
+    gap: .75rem;
+    padding-top: env(safe-area-inset-top);
+    animation: none;
+    &::before { background: rgb(251 250 248 / .95); }
+  }
+  .mobile-menu summary { min-height: 44px; }
+  .page-sec { padding-block: 3.25rem; }
+  .sec-hero { min-height: auto; padding-top: 1.5rem; }
   .sec-hero > .wrap { gap: 1.5rem; }
-  .about-media { max-width: 26rem; margin: auto; aspect-ratio: 1; }
-  .about-text .lead { font-size: 1rem; line-height: 1.5; }
-  .about-text .cta { padding: .8rem .9rem; font-size: .85rem; }
-  .stat-float { position: absolute; bottom: -.75rem; left: .5rem; }
-  .page-header.is-compact { gap: .5rem; }
+  .about { gap: 1.75rem; }
+  .about-media {
+    display: grid;
+    grid-template-columns: minmax(0, 9rem) minmax(0, 13rem);
+    align-items: center;
+    gap: .75rem;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  .about-media .media {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: 1rem;
+    img { animation: none; }
+    &::before { display: none; }
+  }
+  .about-text { gap: 1rem; }
+  .about-text .lead { font-size: 1rem; line-height: 1.55; }
+  .about-text .cta { min-height: 44px; padding: .65rem .9rem; font-size: .85rem; }
+  .about-media .stat-float {
+    position: static;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: .45rem;
+    padding: .85rem;
+    border: 1px solid var(--color-line);
+    box-shadow: none;
+  }
+  .stat-num { font-size: 2rem; }
+  .sec-label { margin-bottom: 1.5rem; }
+  .sec-top { gap: .85rem; margin-bottom: 1.75rem; }
 }
 @media (max-width: 380px) {
   .sec-hero .headline-xl { font-size: 2.1rem; }
-  .brand-role { display: none; }
 }
 .zoom-image.scr { width: 100%; }
 .project-info { flex: 1; align-content: start; width: 100%; }

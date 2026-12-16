@@ -62,12 +62,9 @@ const tiles = [
 <template>
   <main class="page">
     <header class="page-header" :class="{ 'is-compact': compact }">
-      <button type="button" class="brand-pill" :aria-label="`${profile.name}, ${ui.toTop}`" @click="go(0)">
-        <span class="brand-ava" aria-hidden="true"><img :src="portrait" alt="" /></span>
-        <span class="brand-txt">
-          <span class="brand-name">{{ profile.name }}</span>
-          <span class="brand-role">{{ profile.role }}</span>
-        </span>
+      <button type="button" class="header-brand" :aria-label="`${profile.name}, ${profile.role}, ${ui.toTop}`" @click="go(0)">
+        <span class="brand-name">{{ profile.name }}</span>
+        <span class="brand-role">{{ profile.role }}</span>
       </button>
       <nav v-if="!compact" ref="navEl" :aria-label="ui.railLabel" class="nav-group">
         <span class="nav-ind" :style="ind" aria-hidden="true" />
