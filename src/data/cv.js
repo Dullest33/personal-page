@@ -428,7 +428,7 @@ export const stage = {
   usedAt: 'Gebruikt bij',
   skillsUsed: 'Vaardigheden hier gebruikt',
   noSource: 'nog geen bron in dit cv',
-  skillsLead: 'Geen percentages: klik op een vaardigheid en zie waar ik die heb gebruikt. Of klik op een bron en zie wat ik daar heb gedaan.',
+  skillsLead: 'Klik op een vaardigheid en zie waar ik die heb gebruikt. Of klik op een bron en zie wat ik daar heb gedaan.',
   sources: 'Bronnen',
   toBuild: 'Bekijk de bouw',
   goTo: 'Ga naar',
