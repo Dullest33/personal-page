@@ -39,12 +39,23 @@ onMounted(() => {
   document.fonts?.ready.then(placeInd)
   placeInd()
   addEventListener('resize', placeInd)
+  document.addEventListener('pointerdown', closeMenuFromOutside)
 })
-onBeforeUnmount(() => removeEventListener('resize', placeInd))
+onBeforeUnmount(() => {
+  removeEventListener('resize', placeInd)
+  document.removeEventListener('pointerdown', closeMenuFromOutside)
+})
 const d = (i) => ({ '--d': `${0.1 + i * 0.08}s` })
 const idx = (id) => sections.findIndex((s) => s.id === id)
 const H = Object.fromEntries(sections.map((s) => [s.id, s.headline]))
 const menu = ref(null)
+function closeMenuFromOutside({ target }) {
+  if (menu.value?.open && !menu.value.contains(target)) menu.value.open = false
+}
+function closeMenuOnFocusOut({ relatedTarget }) {
+  // Some touch browsers blur the summary without focusing the tapped link.
+  if (relatedTarget) closeMenuFromOutside({ target: relatedTarget })
+}
 function navigate(i) {
   if (menu.value) menu.value.open = false
   go(i)
@@ -81,12 +92,12 @@ const tiles = [
         </button>
       </nav>
       <details v-if="compact" ref="menu" class="mobile-menu" @keydown.esc="menu.open = false"
-        @focusout="!$event.currentTarget.contains($event.relatedTarget) && (menu.open = false)">
+        @focusout="closeMenuOnFocusOut">
         <summary class="status-pill">Menu ☰</summary>
         <nav :aria-label="ui.railLabel">
           <a v-for="(section, i) in sections" :key="section.id" :href="'#' + section.id"
             :aria-current="active === i ? 'location' : undefined" @click.prevent="navigate(i)">{{ section.nav }}</a>
-          <a href="./Yuk-Sui-Man-CV.pdf" download>{{ ui.downloadCv }} ↓</a>
+          <a href="./Yuk-Sui-Man-CV.pdf" @click="menu.open = false">{{ ui.downloadCv }} ↓</a>
         </nav>
       </details>
       <a v-else class="status-pill print-pill" href="./Yuk-Sui-Man-CV.pdf" download>{{ ui.downloadCv }} <Arrow /></a>
@@ -288,7 +299,7 @@ const tiles = [
           <a :href="`mailto:${profile.email}`" class="email-big rise" :style="d(4)">{{ profile.email }}<Arrow class="email-arrow" /></a>
           <div class="rise row-wrap" :style="d(5)">
             <a :href="`mailto:${profile.email}`" class="cta cta-primary">{{ stage.mailCta }} <Arrow /></a>
-            <a class="cta" href="./Yuk-Sui-Man-CV.pdf" download>{{ ui.downloadCv }} ↓</a>
+            <a class="cta" href="./Yuk-Sui-Man-CV.pdf" :download="compact ? null : ''">{{ ui.downloadCv }} ↓</a>
           </div>
           <ul class="links rise" :style="d(6)">
             <li><a :href="`tel:${profile.phoneHref}`" class="link-item">{{ profile.phone }} <Arrow /></a></li>

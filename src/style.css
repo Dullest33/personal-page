@@ -374,6 +374,7 @@ html:has(.is-grabbing) {
   /* Geen paneel: alleen de film en de projector zweven onderaan. */
   .film-grip {
     pointer-events: auto;
+    touch-action: pan-y;
   }
 }
 .page {

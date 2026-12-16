@@ -16,6 +16,7 @@ const idle = ref(false)
 const activityEvents = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'scroll']
 let idleTimer
 let target = 0
+let sectionCenters = []
 
 function recordActivity() {
   if (!compact.value) return
@@ -26,14 +27,18 @@ function recordActivity() {
 
 // Doorlopende rolpositie uit de scroll: 0 als het midden van de eerste sectie in het midden van
 // het scherm staat, 1 voor de tweede, enzovoort, met alles daartussen.
-function readPos() {
-  const secs = document.querySelectorAll('[data-reel]')
-  if (!secs.length) return 0
-  const anchor = innerHeight * 0.5
-  const c = Array.from(secs, (s) => {
-    const r = s.getBoundingClientRect()
-    return r.top + r.height / 2
+function measureSections() {
+  const top = scrollY
+  sectionCenters = Array.from(document.querySelectorAll('[data-reel]'), section => {
+    const r = section.getBoundingClientRect()
+    return top + r.top + r.height / 2
   })
+  update()
+}
+function readPos() {
+  const c = sectionCenters
+  if (!c.length) return 0
+  const anchor = scrollY + innerHeight * 0.5
   if (anchor <= c[0]) return 0
   for (let i = 0; i < c.length - 1; i++) if (anchor < c[i + 1]) return i + (anchor - c[i]) / (c[i + 1] - c[i])
   return c.length - 1
@@ -62,10 +67,8 @@ const getTarget = () => target
 // Omgekeerd: zet de pagina zo dat rolpositie p in het midden van het scherm staat (film slepen).
 function scrubTo(p) {
   if (p <= 0) return scrollTo({ top: 0, behavior: 'instant' })
-  const c = Array.from(document.querySelectorAll('[data-reel]'), (s) => {
-    const r = s.getBoundingClientRect()
-    return r.top + scrollY + r.height / 2
-  })
+  const c = sectionCenters
+  if (c.length < 2) return
   const i = Math.min(c.length - 2, Math.floor(p))
   const f = Math.min(1, p - i)
   scrollTo({ top: c[i] + (c[i + 1] - c[i]) * f - innerHeight / 2, behavior: 'instant' })
@@ -80,11 +83,12 @@ function onMq() {
 }
 onMounted(() => {
   document.getElementById(location.hash.slice(1))?.scrollIntoView()
-  update()
-  ro = new ResizeObserver(update) // afbeeldingen die laden kunnen secties verschuiven zonder scroll
+  measureSections()
+  ro = new ResizeObserver(measureSections)
   ro.observe(document.body)
+  document.querySelectorAll('[data-reel]').forEach(section => ro.observe(section))
   addEventListener('scroll', update, { passive: true })
-  addEventListener('resize', update)
+  addEventListener('resize', measureSections)
   activityEvents.forEach(event => addEventListener(event, recordActivity, { passive: true }))
   recordActivity()
   Q.addEventListener('change', onMq)
@@ -92,7 +96,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ro?.disconnect()
   removeEventListener('scroll', update)
-  removeEventListener('resize', update)
+  removeEventListener('resize', measureSections)
   clearTimeout(idleTimer)
   activityEvents.forEach(event => removeEventListener(event, recordActivity))
   Q.removeEventListener('change', onMq)

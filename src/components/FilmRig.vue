@@ -18,6 +18,7 @@ const props = defineProps({
 const emit = defineEmits(['select'])
 
 const N = sections.length
+const mobile = props.kind === 'bar'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const wrap = ref(null)
@@ -126,17 +127,19 @@ function transport() {
   const path = filmRef.value
   if (!R || !path) return
   const g0 = geo.value
-  const track = buildTrack(path)
+  // The mobile track is horizontal, so each frame can reuse a fixed outline.
+  const track = mobile ? null : buildTrack(path)
+  const trackLength = path.getTotalLength()
   const frameLength = (R.orient === 'cine' ? 52 : 160) * R.k
   const ps = R.projector.s
-  const gateS = track.len - R.gateBack
-  const ga = angleAt(track, gateS)
-  const turn = R.orient === 'cine' ? 90 : 0
-  const flip = (Math.cos(((ga + turn) * Math.PI) / 180) < 0 ? 180 : 0) + turn
+  const gateS = trackLength - R.gateBack
+  const entry = path.getPointAtLength(trackLength)
+  const flip = mobile ? 0 : (Math.cos((angleAt(track, gateS) + 90) * Math.PI / 180) < 0 ? 270 : 90)
   last = NaN
   nextTick(measureLight)
 
   const tick = () => {
+    flushDragScroll()
     const t = drag.on || inertia ? pos : props.getTarget()
     const prev = pos
     if (rolling) {
@@ -152,18 +155,23 @@ function transport() {
         const el = frameEls[i]
         if (!el) continue
         const s = gateS - (i - pos) * g0.sp
-        el.style.visibility = s > track.len || s < 0 ? 'hidden' : 'visible'
-        if (s > track.len || s < 0) continue
-        el.firstElementChild.setAttribute('d', frameOutline(track, s, frameLength, 44 * R.k))
-        const p = at(track, s)
-        const a = angleAt(track, s) + flip
-        el.lastElementChild.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${a.toFixed(2)}) scale(${g0.scale})`)
+        const visible = s >= 0 && s <= trackLength
+        el.style.visibility = visible ? 'visible' : 'hidden'
+        if (!visible) continue
+        if (mobile) {
+          el.setAttribute('transform', `translate(${entry.x + trackLength - s} ${entry.y}) scale(${g0.scale})`)
+        } else {
+          el.firstElementChild.setAttribute('d', frameOutline(track, s, frameLength, 44 * R.k))
+          const p = at(track, s)
+          const a = angleAt(track, s) + flip
+          el.lastElementChild.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${a.toFixed(2)}) scale(${g0.scale})`)
+        }
       }
       const travel = pos * g0.sp
       if (holesRef.value) holesRef.value.style.strokeDashoffset = String(-travel)
     }
-    if (!reduced || vel) {
-      reelAngle += (reduced ? 0 : 0.06) + ((vel * g0.sp) / (74 * ps)) * 57.3
+    if (vel || (!mobile && !reduced)) {
+      reelAngle += (mobile || reduced ? 0 : 0.06) + ((vel * g0.sp) / (74 * ps)) * 57.3
       reelEls[0]?.setAttribute('transform', `rotate(${reelAngle.toFixed(2)})`)
       reelEls[1]?.setAttribute('transform', `rotate(${((reelAngle * 74) / 46).toFixed(2)})`)
     }
@@ -177,6 +185,13 @@ const drag = { on: false, moved: false, x: 0, y: 0, pos0: 0, id: null, el: null,
 let inertia = 0
 let inertiaRaf = 0
 const grabbing = ref(false)
+let pendingDragScroll
+
+function flushDragScroll() {
+  if (pendingDragScroll === undefined) return
+  props.scrubTo(pendingDragScroll)
+  pendingDragScroll = undefined
+}
 
 function unitsPerPx() {
   const r = svgEl.value.getBoundingClientRect()
@@ -184,11 +199,11 @@ function unitsPerPx() {
   return Math.max(W / r.width, H / r.height) // preserveAspectRatio "meet"
 }
 function onDown(e) {
-  if (e.button !== 0 || !rig.value) return
+  if (e.button !== 0 || !e.isPrimary || !rig.value) return
   cancelAnimationFrame(inertiaRaf)
   inertia = 0
   rolling = false
-  Object.assign(drag, { on: true, moved: false, x: e.clientX, y: e.clientY, pos0: props.getTarget(), id: e.pointerId, el: e.currentTarget, samples: [] })
+  Object.assign(drag, { on: true, moved: false, x: e.clientX, y: e.clientY, pos0: props.getTarget(), id: e.pointerId, el: e.currentTarget, units: unitsPerPx(), samples: [] })
   pos = drag.pos0
 }
 function onMove(e) {
@@ -196,7 +211,7 @@ function onMove(e) {
   const dx = e.clientX - drag.x
   const dy = e.clientY - drag.y
   if (!drag.moved) {
-    if (Math.hypot(dx, dy) < 4) return
+    if (mobile ? Math.abs(dx) < 5 || Math.abs(dx) <= Math.abs(dy) : Math.hypot(dx, dy) < 4) return
     drag.moved = true
     grabbing.value = true
     drag.el.setPointerCapture?.(e.pointerId)
@@ -205,25 +220,27 @@ function onMove(e) {
   // De film loopt naar de projector toe: in de kolom omhoog, in de balk naar links.
   const along = props.kind === 'column' ? -dy : -dx
   // De film slingert, dus per pixel schuift hij iets meer dan de rechte afstand.
-  const p = drag.pos0 + (along * unitsPerPx() * 1.12) / geo.value.sp
+  const p = drag.pos0 + (along * drag.units * (mobile ? 1 : 1.12)) / geo.value.sp
   pos = Math.max(0, Math.min(N - 1, p))
   const now = performance.now()
   drag.samples.push({ t: now, p: pos })
   while (drag.samples.length > 2 && now - drag.samples[0].t > 90) drag.samples.shift()
-  props.scrubTo(pos)
+  if (mobile) pendingDragScroll = pos
+  else props.scrubTo(pos)
 }
 function onUp(e) {
   if (!drag.on || (e && e.pointerId !== drag.id)) return
   drag.on = false
   grabbing.value = false
   if (!drag.moved) return
+  flushDragScroll()
   rolling = true // zacht terug naar waar de pagina werkelijk staat
   setTimeout(() => (drag.moved = false), 0) // de klik na een sleep telt niet als klik
   // Na het loslaten rolt de film nog even uit.
   const s = drag.samples
   let v = s.length > 1 ? (s[s.length - 1].p - s[0].p) / Math.max(16, s[s.length - 1].t - s[0].t) : 0
   v = Math.max(-0.003, Math.min(0.003, v)) // hooguit ~3 rollen per seconde nagloeien
-  if (reduced || Math.abs(v) < 0.0004) return
+  if (e?.type === 'pointercancel' || reduced || performance.now() - s.at(-1)?.t > 100 || Math.abs(v) < 0.0004) return
   inertia = 1
   let t0 = performance.now()
   const glide = (now) => {
@@ -310,7 +327,8 @@ const reel = computed(() => sections[props.active])
         @keydown.space.prevent="emit('select', i)"
         @keydown.enter.prevent="emit('select', i)"
       >
-        <path class="frame-paper" :stroke-width="4 * rig.k" />
+        <path class="frame-paper" :d="mobile ? 'M-80,-44 H80 V44 H-80 Z' : undefined"
+          :stroke-width="mobile ? 4 : 4 * rig.k" />
         <g pointer-events="none">
           <text text-anchor="middle" y="10" fill="currentColor"
             class="svg-sans" font-weight="600" :font-size="r.nav.length > 7 ? 28 : 35">{{ r.nav }}</text>
@@ -320,6 +338,8 @@ const reel = computed(() => sections[props.active])
       </g>
       <Projector
         v-bind="rig.projector"
+        :class="{ 'film-grip': mobile }"
+        @pointerdown="mobile && onDown($event)"
         :label="reel.nav"
         :no="reel.no"
         :register-reel="(i) => (el) => (reelEls[i] = el)"
