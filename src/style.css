@@ -2283,3 +2283,43 @@ html:has(.is-grabbing) {
 .project-card .home-pair {
   padding-inline: max(clamp(.75rem, 3vw, 2rem), (100% - 48rem) / 2);
 }
+
+/* ---------- Kijkje in de bouw: schermafbeeldingen netjes uitgelijnd ---------- */
+.phones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 15rem));
+  justify-content: center;
+  align-items: start;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  overflow: visible;
+  margin-bottom: 3.5rem;
+}
+.phones .phone {
+  width: auto;
+  figcaption { text-align: center; margin-top: 0.75rem; }
+}
+.phones .zoom-image {
+  aspect-ratio: 9 / 19.5;
+  overflow: hidden;
+  border: 6px solid var(--color-ink);
+  border-radius: 1.8rem;
+  background: var(--color-ink);
+  box-shadow: 0 1.5rem 3rem -1.8rem rgb(40 30 20 / 0.45);
+  img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+}
+.desktop-demo .zoom-image {
+  overflow: hidden;
+  border-radius: 1rem;
+  box-shadow: 0 1.5rem 3rem -1.8rem rgb(40 30 20 / 0.45);
+  img { display: block; width: 100%; max-width: none; max-height: none; height: auto; }
+}
+.phones .zoom-image > span,
+.desktop-demo .zoom-image > span {
+  top: 0.75rem !important;
+  right: 0.75rem !important;
+}
+.desktop-demo figcaption { text-align: center; }
+@media (max-width: 560px) {
+  .phones { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+  .phones .zoom-image { border-width: 4px; border-radius: 1.2rem; }
+}

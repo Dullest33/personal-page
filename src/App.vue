@@ -6,6 +6,8 @@ import Page from './components/Page.vue'
 import Ambient from './components/Ambient.vue'
 import Popup from './components/Popup.vue'
 import PrintCv from './components/PrintCv.vue'
+import { initSmooth, smoothTo } from './smooth.js'
+let stopSmooth = () => {}
 
 const N = sections.length
 const Q = matchMedia('(max-width: 1040px)')
@@ -43,7 +45,8 @@ function go(i) {
   el.focus({ preventScroll: true })
   const top = i === 0 ? 0 : el.getBoundingClientRect().top + scrollY - 64
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+  if (reduced) scrollTo({ top, behavior: 'auto' })
+  else smoothTo(top)
 }
 provide('go', go)
 const getTarget = () => target
@@ -63,6 +66,7 @@ function scrubTo(p) {
 let ro
 const onMq = () => (compact.value = Q.matches)
 onMounted(() => {
+  stopSmooth = initSmooth()
   document.getElementById(location.hash.slice(1))?.scrollIntoView()
   update()
   ro = new ResizeObserver(update) // afbeeldingen die laden kunnen secties verschuiven zonder scroll
@@ -72,6 +76,7 @@ onMounted(() => {
   Q.addEventListener('change', onMq)
 })
 onBeforeUnmount(() => {
+  stopSmooth()
   ro?.disconnect()
   removeEventListener('scroll', update)
   removeEventListener('resize', update)
