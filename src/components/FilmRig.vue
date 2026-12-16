@@ -97,11 +97,12 @@ function measureLight() {
     pt.y = y
     return pt.matrixTransform(m)
   }
-  const [l1, a, b, l2] = R.beam
+  const [l1, , , l2] = R.beam
   const l = tr([(l1[0] + l2[0]) / 2, (l1[1] + l2[1]) / 2])
-  const ang = (p) => (Math.atan2(p.x - l.x, -(p.y - l.y)) * 180) / Math.PI
+  const rigTop = wrap.value.parentElement.getBoundingClientRect().top
+  const slideOffset = svg.getBoundingClientRect().top - rigTop
   light.x = l.x
-  light.y = l.y
+  light.y = l.y - slideOffset
   if (props.kind === 'bar') {
     // Op mobiel wijst de lens recht omhoog: een brede waaier naar boven, iets naar rechts.
     light.a1 = -55

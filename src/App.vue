@@ -12,7 +12,17 @@ const Q = matchMedia('(max-width: 1040px)')
 const compact = ref(Q.matches)
 const active = ref(0)
 const flashKey = ref(0)
+const idle = ref(false)
+const activityEvents = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'scroll']
+let idleTimer
 let target = 0
+
+function recordActivity() {
+  if (!compact.value) return
+  idle.value = false
+  clearTimeout(idleTimer)
+  idleTimer = setTimeout(() => { idle.value = true }, 4000)
+}
 
 // Doorlopende rolpositie uit de scroll: 0 als het midden van de eerste sectie in het midden van
 // het scherm staat, 1 voor de tweede, enzovoort, met alles daartussen.
@@ -61,7 +71,12 @@ function scrubTo(p) {
 }
 
 let ro
-const onMq = () => (compact.value = Q.matches)
+function onMq() {
+  compact.value = Q.matches
+  clearTimeout(idleTimer)
+  idle.value = false
+  recordActivity()
+}
 onMounted(() => {
   document.getElementById(location.hash.slice(1))?.scrollIntoView()
   update()
@@ -69,23 +84,27 @@ onMounted(() => {
   ro.observe(document.body)
   addEventListener('scroll', update, { passive: true })
   addEventListener('resize', update)
+  activityEvents.forEach(event => addEventListener(event, recordActivity, { passive: true }))
+  recordActivity()
   Q.addEventListener('change', onMq)
 })
 onBeforeUnmount(() => {
   ro?.disconnect()
   removeEventListener('scroll', update)
   removeEventListener('resize', update)
+  clearTimeout(idleTimer)
+  activityEvents.forEach(event => removeEventListener(event, recordActivity))
   Q.removeEventListener('change', onMq)
 })
 </script>
 
 <template>
-  <Ambient :active="active" :compact="compact" :flash-key="flashKey" />
+  <Ambient :active="active" :compact="compact" :flash-key="flashKey" :class="{ 'rig-idle': idle }" />
   <aside v-if="!compact" class="rig-col">
     <FilmRig kind="column" :get-target="getTarget" :scrub-to="scrubTo" :active="active" @select="go" />
   </aside>
   <Page :active="active" :compact="compact" />
-  <div v-if="compact" class="rig-bar">
+  <div v-if="compact" class="rig-bar" :class="{ 'rig-idle': idle }">
     <FilmRig kind="bar" :get-target="getTarget" :scrub-to="scrubTo" :active="active" @select="go" />
   </div>
   <Popup />
