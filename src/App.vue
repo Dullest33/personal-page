@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import { profile, sections } from './data/cv.js'
+import { syncLanguageFromUrl } from './data/locale.js'
 import FilmRig from './components/FilmRig.vue'
 import Page from './components/Page.vue'
 import Ambient from './components/Ambient.vue'
@@ -15,14 +16,26 @@ const flashKey = ref(0)
 const idle = ref(false)
 const activityEvents = ['pointermove', 'pointerdown', 'pointerup', 'keydown', 'scroll']
 let idleTimer
-let target = 0
+let lastActivity
+const idleDelay = 4000
+const target = ref(0)
 let sectionCenters = []
 
 function recordActivity() {
   if (!compact.value) return
+  lastActivity = performance.now()
   idle.value = false
-  clearTimeout(idleTimer)
-  idleTimer = setTimeout(() => { idle.value = true }, 4000)
+  if (!idleTimer) idleTimer = setTimeout(checkIdle, idleDelay)
+}
+
+function checkIdle() {
+  const remaining = idleDelay - (performance.now() - lastActivity)
+  if (remaining > 0) {
+    idleTimer = setTimeout(checkIdle, remaining)
+  } else {
+    idleTimer = undefined
+    idle.value = true
+  }
 }
 
 // Doorlopende rolpositie uit de scroll: 0 als het midden van de eerste sectie in het midden van
@@ -44,8 +57,8 @@ function readPos() {
   return c.length - 1
 }
 function update() {
-  target = readPos()
-  const a = Math.max(0, Math.min(N - 1, Math.round(target)))
+  target.value = readPos()
+  const a = Math.max(0, Math.min(N - 1, Math.round(target.value)))
   if (a !== active.value) {
     active.value = a
     flashKey.value++
@@ -62,7 +75,7 @@ function go(i) {
   else el.scrollIntoView({ behavior, block: 'start' })
 }
 provide('go', go)
-const getTarget = () => target
+const getTarget = () => target.value
 
 // Omgekeerd: zet de pagina zo dat rolpositie p in het midden van het scherm staat (film slepen).
 function scrubTo(p) {
@@ -78,6 +91,7 @@ let ro
 function onMq() {
   compact.value = Q.matches
   clearTimeout(idleTimer)
+  idleTimer = undefined
   idle.value = false
   recordActivity()
 }
@@ -89,6 +103,7 @@ onMounted(() => {
   document.querySelectorAll('[data-reel]').forEach(section => ro.observe(section))
   addEventListener('scroll', update, { passive: true })
   addEventListener('resize', measureSections)
+  addEventListener('popstate', syncLanguageFromUrl)
   activityEvents.forEach(event => addEventListener(event, recordActivity, { passive: true }))
   recordActivity()
   Q.addEventListener('change', onMq)
@@ -97,6 +112,7 @@ onBeforeUnmount(() => {
   ro?.disconnect()
   removeEventListener('scroll', update)
   removeEventListener('resize', measureSections)
+  removeEventListener('popstate', syncLanguageFromUrl)
   clearTimeout(idleTimer)
   activityEvents.forEach(event => removeEventListener(event, recordActivity))
   Q.removeEventListener('change', onMq)

@@ -1,10 +1,12 @@
 <script setup>
 import ZoomImage from './ZoomImage.vue'
 import { computed, inject } from 'vue'
-import { contact, evidence, featured as f, sections, stage, ui } from '../data/cv.js'
+import { copy } from '../data/locale.js'
 import { evidenceById, openPopup, openSource, skillsFor } from '../popup.js'
 import RelayDiagram from './RelayDiagram.vue'
 import Arrow from './Arrow.vue'
+
+const { contact, sections, stage, ui } = copy
 
 // Wat er in een pop-up staat. Alle tekst komt uit cv.js; er wordt niets bijverzonnen.
 const props = defineProps({ type: String, data: [Object, null] })
@@ -13,17 +15,17 @@ const go = inject('go')
 
 const goTo = (id) => {
   emit('close')
-  go(sections.findIndex((s) => s.id === id))
+  go(sections.value.findIndex((s) => s.id === id))
 }
 const used = computed(() => {
   const d = props.data
   if (props.type === 'xp' || props.type === 'project') return skillsFor(d.ref)
   if (props.type === 'featured') return skillsFor('foto')
   if (props.type === 'site') return skillsFor('site')
-  if (props.type === 'edu') return d.org.startsWith('Hogeschool') ? skillsFor('hva') : []
+  if (props.type === 'edu') return d.ref === 'hva' ? skillsFor('hva') : []
   return []
 })
-const sources = computed(() => (props.type === 'skill' ? props.data.refs.map((r) => evidenceById[r]) : []))
+const sources = computed(() => (props.type === 'skill' ? props.data.refs.map((r) => evidenceById.value[r]) : []))
 const openSkill = (s, e) => openPopup('skill', s, e)
 </script>
 
@@ -125,7 +127,7 @@ const openSkill = (s, e) => openPopup('skill', s, e)
 
   <!-- een beslisnotitie -->
   <article v-else-if="type === 'adr'" class="pb">
-    <p class="pb-kicker">{{ data.id }} <span v-if="data.draft" class="ph">{{ ui.draft }}</span></p>
+    <p class="pb-kicker">{{ data.label ?? data.id }} <span v-if="data.draft" class="ph">{{ ui.draft }}</span></p>
     <h2 id="pop-title" class="pb-title">{{ data.title }}</h2>
     <dl class="pb-adr">
       <dt>{{ ui.context }}</dt><dd>{{ data.context }}</dd>

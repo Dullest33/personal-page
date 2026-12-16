@@ -1,10 +1,10 @@
 <script setup>
-import { onBeforeUnmount, onMounted, provide, ref } from 'vue'
-import { sections } from '../data/cv.js'
+import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { copy } from '../data/locale.js'
 
 // Eén sectie (één rol). De animaties binnenin wachten tot de sectie in beeld komt.
 const props = defineProps({ index: Number, cls: { type: String, default: '' } })
-const reel = sections[props.index]
+const reel = computed(() => copy.sections.value[props.index])
 const el = ref(null)
 const inView = ref(false)
 provide('inView', inView)

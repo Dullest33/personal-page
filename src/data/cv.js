@@ -259,7 +259,7 @@ export const projects = [
   {
     title: 'SafeWays',
     ref: 'safeways',
-    kind: 'School · startup',
+    group: 'school', kind: 'School · startup',
     period: '2026',
     text: 'Samen met twee partners werkte ik aan een navigatie-app voor vrouwen. Je vergelijkt routes op reistijd, afstand en veiligheidsscore.',
     images: [
@@ -269,17 +269,17 @@ export const projects = [
     tags: ['Figma', 'Productontwerp', 'Validatie', 'Marketing'],
   },
   {
-    title: 'Bar Monitor', image: bar, kind: 'Persoonlijk', period: 'macOS',
+    title: 'Bar Monitor', image: bar, group: 'personal', kind: 'Persoonlijk', period: 'macOS',
     text: 'Vanuit de menubalk zie je het CPU- en geheugengebruik, de batterij en het netwerkverkeer. Het detailvenster laat zien welke apps de meeste capaciteit gebruiken.',
     tags: ['Swift', 'SwiftUI', 'AppKit'],
   },
   {
-    title: 'Morrow', image: morrow, kind: 'Persoonlijk', period: 'Web',
+    title: 'Morrow', image: morrow, group: 'personal', kind: 'Persoonlijk', period: 'Web',
     text: 'Een planner die taken lokaal bewaart. Je kunt taken in gewone taal invoeren, prioriteiten afwegen in een matrix en met een focustimer aan de slag.',
     tags: ['TypeScript', 'Agenda', 'Lokale opslag'],
   },
   {
-    title: 'Capstone Timer', image: timer, kind: 'School · individueel', period: 'Android',
+    title: 'Capstone Timer', image: timer, group: 'school', kind: 'School · individueel', period: 'Android',
     text: 'Ik bouwde een focustimer die vanzelf start als je je telefoon met het scherm naar beneden op tafel legt. Zodra de tijd om is, krijg je een melding.',
     contribution: 'De lichtsensor moet drie seconden lang minder dan 5 lux meten voordat de timer start. Zo begint de tijd pas te lopen als je de telefoon hebt weggelegd.',
     tags: ['Kotlin', 'Jetpack Compose', 'Lichtsensor', 'Room'],
@@ -288,7 +288,7 @@ export const projects = [
     title: 'WordPress-websites',
     ref: 'wp',
     period: '2020 – heden',
-    kind: 'Persoonlijk',
+    group: 'personal', kind: 'Persoonlijk',
     text: 'Responsieve websites gebouwd en geoptimaliseerd voor snelheid en SEO met WordPress en Elementor.',
     tags: ['WordPress', 'Elementor', 'SEO'],
   },
@@ -375,6 +375,7 @@ export const education = [
   {
     title: 'HBO-ICT, Software Engineering (BSc)',
     org: 'Hogeschool van Amsterdam',
+    ref: 'hva',
     period: '2023 – heden',
     text: 'Full-stack ontwikkeling, software-engineeringprincipes en UI/UX-design, in projectgroepen volgens Scrum.',
   },
@@ -439,4 +440,14 @@ export const stage = {
   thisSite: 'Deze site',
   thisSiteText: 'Dit cv zelf: een filmrol die met de pagina meeloopt en elke sectie projecteert.',
   inProgress: 'In ontwikkeling',
+}
+
+export const labels = {
+  education: 'Opleiding',
+  language: 'Taal van de website', available: 'Beschikbaar voor een stage', grade: 'Projectcijfer',
+  groups: { featured: 'Uitgelicht', personal: 'Persoonlijk', school: 'School' },
+  desktopAlt: 'Een Pixel 7 Pro maakt via HomeRoll een back-up op een MacBook Pro',
+  desktopCaption: 'HomeRoll op de computer · De Pixel 7 Pro maakt een back-up op de MacBook Pro. Nog drie foto’s te gaan in deze demo.',
+  decisions: 'Beslisnotities', enlarge: 'Vergroot', zoomIn: 'Inzoomen', zoomOut: 'Uitzoomen',
+  phone: 'telefoon', encrypted: 'alleen versleutelde bytes',
 }

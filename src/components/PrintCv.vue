@@ -8,7 +8,7 @@ const skillLine = (items) =>
 </script>
 
 <template>
-  <article class="print-cv" aria-hidden="true">
+  <article class="print-cv" lang="nl" aria-hidden="true">
     <header>
       <h1>{{ profile.name }}</h1>
       <p>{{ profile.role }} · {{ profile.tagline }}</p>

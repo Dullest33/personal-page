@@ -1,8 +1,10 @@
 <script setup>
 import { nextTick, ref, watch } from 'vue'
 import { popup, closedPopup } from '../popup.js'
-import { stage } from '../data/cv.js'
+import { copy } from '../data/locale.js'
 import PopupBody from './PopupBody.vue'
+
+const { stage } = copy
 
 // De pop-up is een <dialog>: focus blijft erin, Esc sluit, en de rest van de pagina is inert.
 // Hij wordt "geprojecteerd": hij groeit uit het aangeklikte element met een korte lichtflits.

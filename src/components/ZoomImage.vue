@@ -1,5 +1,8 @@
 <script setup>
 import { ref } from 'vue'
+import { copy } from '../data/locale.js'
+
+const { labels, stage } = copy
 
 defineProps({ src: String, alt: String })
 const viewer = ref(null)
@@ -13,15 +16,15 @@ function open() {
 </script>
 
 <template>
-  <button class="zoom-image" type="button" :aria-label="'Vergroot ' + alt" @click="open">
+  <button class="zoom-image" type="button" :aria-label="labels.enlarge + ' ' + alt" @click="open">
     <img :src="src" :alt="alt" loading="lazy" />
     <span aria-hidden="true">⤢</span>
   </button>
   <Teleport to="body">
     <dialog ref="viewer" class="image-viewer" @keydown.esc.stop.prevent="viewer.close()" :aria-label="alt" @click.self="viewer.close()">
-      <button type="button" class="image-close" aria-label="Sluiten" autofocus @click="viewer.close()">×</button>
+      <button type="button" class="image-close" :aria-label="stage.close" autofocus @click="viewer.close()">×</button>
       <div class="image-scroll" @click.self="viewer.close()">
-        <button type="button" :class="{ zoomed }" :aria-label="zoomed ? 'Uitzoomen' : 'Inzoomen'" @click="zoomed = !zoomed">
+        <button type="button" :class="{ zoomed }" :aria-label="zoomed ? labels.zoomOut : labels.zoomIn" @click="zoomed = !zoomed">
           <img :src="src" :alt="alt" loading="lazy" />
         </button>
       </div>

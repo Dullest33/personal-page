@@ -1,9 +1,11 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { buildRig } from '../rig.js'
-import { sections, stage } from '../data/cv.js'
+import { copy } from '../data/locale.js'
 import { light } from '../light.js'
 import Projector from './Projector.vue'
+
+const { sections, stage } = copy
 
 // De filmrol: volgt de scrollpositie één op één, legt de frames langs de curve en vangt het actieve
 // frame in het venster. Je kunt de film ook vastpakken en slepen; de pagina scrolt dan mee.
@@ -17,7 +19,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 
-const N = sections.length
+const N = sections.value.length
 const mobile = props.kind === 'bar'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -36,11 +38,16 @@ const filmRef = ref(null)
 const holesRef = ref(null)
 const frameEls = []
 const reelEls = []
-let pos = reduced ? 0 : -3 // de film begint teruggespoeld en rolt bij het laden binnen
-let rolling = !reduced
+let pos = mobile || reduced ? props.getTarget() : -3
+let rolling = !mobile && !reduced
 let reelAngle = 0
 let raf = 0
+let tick
 let last = NaN
+
+function requestTransport() {
+  if (tick && !raf) raf = requestAnimationFrame(tick)
+}
 
 function buildTrack(path) {
   const len = path.getTotalLength()
@@ -123,6 +130,7 @@ function measureLight() {
 
 function transport() {
   cancelAnimationFrame(raf)
+  raf = 0
   const R = rig.value
   const path = filmRef.value
   if (!R || !path) return
@@ -138,10 +146,11 @@ function transport() {
   last = NaN
   nextTick(measureLight)
 
-  const tick = () => {
+  tick = () => {
+    raf = 0
     flushDragScroll()
     const t = drag.on || inertia ? pos : props.getTarget()
-    const prev = pos
+    const prev = Number.isNaN(last) ? pos : last
     if (rolling) {
       pos += (t - pos) * 0.075
       if (Math.abs(t - pos) < 0.002) rolling = false
@@ -175,7 +184,7 @@ function transport() {
       reelEls[0]?.setAttribute('transform', `rotate(${reelAngle.toFixed(2)})`)
       reelEls[1]?.setAttribute('transform', `rotate(${((reelAngle * 74) / 46).toFixed(2)})`)
     }
-    raf = requestAnimationFrame(tick)
+    if (!mobile || rolling) requestTransport()
   }
   tick() // meteen neerleggen; animatieframes kunnen gepauzeerd zijn (achtergrondtabblad)
 }
@@ -225,13 +234,16 @@ function onMove(e) {
   const now = performance.now()
   drag.samples.push({ t: now, p: pos })
   while (drag.samples.length > 2 && now - drag.samples[0].t > 90) drag.samples.shift()
-  if (mobile) pendingDragScroll = pos
-  else props.scrubTo(pos)
+  if (mobile) {
+    pendingDragScroll = pos
+    requestTransport()
+  } else props.scrubTo(pos)
 }
 function onUp(e) {
   if (!drag.on || (e && e.pointerId !== drag.id)) return
   drag.on = false
   grabbing.value = false
+  requestTransport()
   if (!drag.moved) return
   flushDragScroll()
   rolling = true // zacht terug naar waar de pagina werkelijk staat
@@ -248,6 +260,7 @@ function onUp(e) {
     t0 = now
     pos = Math.max(0, Math.min(N - 1, pos + v * dt))
     props.scrubTo(pos)
+    requestTransport()
     v *= Math.pow(0.9, dt / 16.7)
     if (Math.abs(v) > 0.00008 && pos > 0 && pos < N - 1) inertiaRaf = requestAnimationFrame(glide)
     else inertia = 0
@@ -280,6 +293,7 @@ watch(rig, async () => {
   await nextTick()
   transport()
 })
+watch(props.getTarget, requestTransport)
 onBeforeUnmount(() => {
   ro?.disconnect()
   cancelAnimationFrame(raf)
@@ -288,7 +302,7 @@ onBeforeUnmount(() => {
   removeEventListener('resize', measureLight)
 })
 
-const reel = computed(() => sections[props.active])
+const reel = computed(() => sections.value[props.active])
 </script>
 
 <template>

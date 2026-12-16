@@ -1,21 +1,7 @@
 <script setup>
 import ZoomImage from './ZoomImage.vue'
-import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import {
-  contact,
-  credits,
-  education,
-  evidence,
-  experience,
-  featured,
-  languages,
-  profile,
-  projects,
-  sections,
-  skills,
-  stage,
-  ui,
-} from '../data/cv.js'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { copy, language, setLanguage } from '../data/locale.js'
 import { evidenceById, openPopup, openSource } from '../popup.js'
 import portrait from '../assets/profile.jpg'
 import PageSection from './PageSection.vue'
@@ -23,6 +9,8 @@ import Headline from './Headline.vue'
 import Arrow from './Arrow.vue'
 import RelayDiagram from './RelayDiagram.vue'
 
+const { contact, credits, education, evidence, experience, featured, labels, languages,
+  profile, projects, sections, skills, stage, ui } = copy
 const props = defineProps({ active: Number, compact: Boolean })
 const go = inject('go')
 
@@ -34,7 +22,7 @@ function placeInd() {
   if (!b) return
   ind.value = { width: `${b.offsetWidth}px`, transform: `translate3d(${b.offsetLeft}px, 0, 0)`, opacity: 1 }
 }
-watch(() => [props.active, props.compact], () => nextTick(placeInd))
+watch(() => [props.active, props.compact, language.value], () => nextTick(placeInd))
 onMounted(() => {
   document.fonts?.ready.then(placeInd)
   placeInd()
@@ -46,8 +34,8 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', closeMenuFromOutside)
 })
 const d = (i) => ({ '--d': `${0.1 + i * 0.08}s` })
-const idx = (id) => sections.findIndex((s) => s.id === id)
-const H = Object.fromEntries(sections.map((s) => [s.id, s.headline]))
+const idx = (id) => sections.value.findIndex((s) => s.id === id)
+const H = computed(() => Object.fromEntries(sections.value.map(s => [s.id, s.headline])))
 const menu = ref(null)
 function closeMenuFromOutside({ target }) {
   if (menu.value?.open && !menu.value.contains(target)) menu.value.open = false
@@ -61,13 +49,13 @@ function navigate(i) {
   go(i)
 }
 
-const nums = (refs) => refs.map((r) => evidenceById[r].n).join(',')
+const nums = (refs) => refs.map((r) => evidenceById.value[r].n).join(',')
 // De werktegels: het eigen project groot, daarna de overige projecten en deze site.
-const tiles = [
-  { kind: 'featured', group: 'Uitgelicht', title: 'HomeRoll', year: featured.period, tag: ui.ownProject, note: featured.subtitle, data: featured },
-  ...projects.map((p) => ({ kind: 'project', group: p.kind.split(' · ')[0], title: p.title, year: p.period, tag: p.kind, image: p.image, note: p.text, data: p })),
-  { kind: 'site', group: 'Persoonlijk', title: stage.thisSite, year: 'Vue · Vite', tag: 'Persoonlijk', note: stage.thisSiteText, data: null },
-]
+const tiles = computed(() => [
+  { kind: 'featured', group: 'featured', title: featured.value.name, year: featured.value.period, tag: ui.value.ownProject, note: featured.value.subtitle, data: featured.value },
+  ...projects.value.map(p => ({ kind: 'project', group: p.group, title: p.title, year: p.period, tag: p.kind, image: p.image, note: p.text, data: p })),
+  { kind: 'site', group: 'personal', title: stage.value.thisSite, year: 'Vue · Vite', tag: labels.value.groups.personal, note: stage.value.thisSiteText, data: null },
+])
 </script>
 
 <template>
@@ -91,23 +79,29 @@ const tiles = [
           <span class="nav-no">{{ r.no }}</span>{{ r.nav }}
         </button>
       </nav>
-      <details v-if="compact" ref="menu" class="mobile-menu" @keydown.esc="menu.open = false"
-        @focusout="closeMenuOnFocusOut">
-        <summary class="status-pill">Menu ☰</summary>
-        <nav :aria-label="ui.railLabel">
-          <a v-for="(section, i) in sections" :key="section.id" :href="'#' + section.id"
-            :aria-current="active === i ? 'location' : undefined" @click.prevent="navigate(i)">{{ section.nav }}</a>
-          <a href="./Yuk-Sui-Man-CV.pdf" @click="menu.open = false">{{ ui.downloadCv }} ↓</a>
-        </nav>
-      </details>
-      <a v-else class="status-pill print-pill" href="./Yuk-Sui-Man-CV.pdf" download>{{ ui.downloadCv }} <Arrow /></a>
+      <div class="header-actions">
+        <div class="language-switch" role="group" :aria-label="labels.language">
+          <button type="button" lang="nl" aria-label="Nederlands" :aria-pressed="language === 'nl'" @click="setLanguage('nl')">NL</button>
+          <button type="button" lang="en" aria-label="English" :aria-pressed="language === 'en'" @click="setLanguage('en')">EN</button>
+        </div>
+        <details v-if="compact" ref="menu" class="mobile-menu" @keydown.esc="menu.open = false"
+          @focusout="closeMenuOnFocusOut">
+          <summary class="status-pill">Menu ☰</summary>
+          <nav :aria-label="ui.railLabel">
+            <a v-for="(section, i) in sections" :key="section.id" :href="'#' + section.id"
+              :aria-current="active === i ? 'location' : undefined" @click.prevent="navigate(i)">{{ section.nav }}</a>
+            <a href="./Yuk-Sui-Man-CV.pdf" hreflang="nl" @click="menu.open = false">{{ ui.downloadCv }} ↓</a>
+          </nav>
+        </details>
+        <a v-else class="status-pill print-pill" href="./Yuk-Sui-Man-CV.pdf" hreflang="nl" download>{{ ui.downloadCv }} <Arrow /></a>
+      </div>
     </header>
 
     <!-- 01 Intro -->
     <PageSection :index="0" cls="sec-hero">
       <div class="about">
         <div class="about-text">
-          <p class="eyebrow rise" :style="d(0)"><span class="status-dot" /> Beschikbaar voor een stage · {{ profile.location }}</p>
+          <p class="eyebrow rise" :style="d(0)"><span class="status-dot" /> {{ labels.available }} · {{ profile.location }}</p>
           <Headline :parts="H.top" tag="h1" class="headline-xl" />
           <p class="lead rise measure" :style="d(4)">{{ profile.summary }}</p>
           <div class="rise row-wrap" :style="d(5)">
@@ -144,7 +138,7 @@ const tiles = [
             <span class="xp-heading">
               <strong class="xp-role">{{ e.org }}</strong>
               <span class="xp-company">{{ e.role }}</span>
-              <span v-if="e.highlight" class="xp-grade">Projectcijfer {{ e.highlight }}</span>
+              <span v-if="e.highlight" class="xp-grade">{{ labels.grade }} {{ e.highlight }}</span>
             </span>
             <span class="xp-note">
               {{ e.points[0] }}
@@ -162,8 +156,8 @@ const tiles = [
         <Headline :parts="H.werk" />
         <p class="lead rise narrow" :style="d(2)">{{ stage.workLead }}</p>
       </div>
-      <section v-for="group in ['Uitgelicht', 'Persoonlijk', 'School']" :key="group" class="project-group">
-        <h3 class="label">{{ group }}</h3>
+      <section v-for="group in Object.keys(labels.groups)" :key="group" class="project-group">
+        <h3 class="label">{{ labels.groups[group] }}</h3>
         <div class="project-grid">
           <button v-for="w in tiles.filter(tile => tile.group === group)" :key="w.title"
             class="project-card" type="button" @click="openPopup(w.kind, w.data, $event)">
@@ -194,8 +188,8 @@ const tiles = [
         </figure>
       </div>
       <figure class="desktop-demo">
-        <ZoomImage :src="featured.image" alt="Een Pixel 7 Pro maakt via HomeRoll een back-up op een MacBook Pro" />
-        <figcaption>HomeRoll op de computer · De Pixel 7 Pro maakt een back-up op de MacBook Pro. Nog drie foto’s te gaan in deze demo.</figcaption>
+        <ZoomImage :src="featured.image" :alt="labels.desktopAlt" />
+        <figcaption>{{ labels.desktopCaption }}</figcaption>
       </figure>
       <div class="build-split">
         <div class="rise" :style="d(4)">
@@ -207,9 +201,9 @@ const tiles = [
           </ol>
         </div>
         <div class="rise" :style="d(5)">
-          <h3 class="label">Beslisnotities</h3>
+          <h3 class="label">{{ labels.decisions }}</h3>
           <button v-for="n in featured.decisions" :key="n.id" type="button" class="adr-card" @click="openPopup('adr', n, $event)">
-            <span class="adr-id">{{ n.id }} <span v-if="n.draft" class="ph">{{ ui.draft }}</span></span>
+            <span class="adr-id">{{ n.label ?? n.id }} <span v-if="n.draft" class="ph">{{ ui.draft }}</span></span>
             <span class="adr-title">{{ n.title }}</span>
             <span class="adr-text">{{ n.choice }}</span>
             <span class="adr-more">{{ stage.open }} <Arrow /></span>
@@ -269,7 +263,7 @@ const tiles = [
       </div>
       <div class="edu-grid">
         <div>
-          <h3 class="label">Opleiding</h3>
+          <h3 class="label">{{ labels.education }}</h3>
           <button v-for="(e, i) in education" :key="e.title" type="button" class="edu-row rise" :style="d(i + 3)" @click="openPopup('edu', e, $event)">
             <span class="xp-years">{{ e.period }}</span>
             <span class="edu-title">{{ e.title }}</span>
@@ -299,7 +293,7 @@ const tiles = [
           <a :href="`mailto:${profile.email}`" class="email-big rise" :style="d(4)">{{ profile.email }}<Arrow class="email-arrow" /></a>
           <div class="rise row-wrap" :style="d(5)">
             <a :href="`mailto:${profile.email}`" class="cta cta-primary">{{ stage.mailCta }} <Arrow /></a>
-            <a class="cta" href="./Yuk-Sui-Man-CV.pdf" :download="compact ? null : ''">{{ ui.downloadCv }} ↓</a>
+            <a class="cta" href="./Yuk-Sui-Man-CV.pdf" hreflang="nl" :download="compact ? null : ''">{{ ui.downloadCv }} ↓</a>
           </div>
           <ul class="links rise" :style="d(6)">
             <li><a :href="`tel:${profile.phoneHref}`" class="link-item">{{ profile.phone }} <Arrow /></a></li>

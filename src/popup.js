@@ -1,5 +1,5 @@
-import { reactive } from 'vue'
-import { evidence, experience, featured, projects, skills } from './data/cv.js'
+import { computed, reactive } from 'vue'
+import { content } from './data/locale.js'
 
 // Eén pop-up tegelijk. `origin` is het midden van wat er is aangeklikt: daar groeit de pop-up uit.
 export const popup = reactive({ type: null, data: null, origin: null, key: 0 })
@@ -25,13 +25,14 @@ export function closedPopup() {
 // Welke vaardigheden horen bij een bron (een baan, project of deze site).
 export function skillsFor(ref) {
   if (!ref) return []
-  return skills.flatMap((a) => a.items.filter((s) => s.refs.includes(ref)).map((s) => ({ ...s, area: a.area })))
+  return content.value.skills.flatMap((a) => a.items.filter((s) => s.refs.includes(ref)).map((s) => ({ ...s, area: a.area })))
 }
 
-export const evidenceById = Object.fromEntries(evidence.map((e, i) => [e.id, { ...e, n: i + 1 }]))
+export const evidenceById = computed(() => Object.fromEntries(content.value.evidence.map((e, i) => [e.id, { ...e, n: i + 1 }])))
 
 // Open het verhaal achter een bron, wat voor soort bron het ook is.
 export function openSource(id, e) {
+  const { experience, featured, projects } = content.value
   if (id === 'foto') return openPopup('featured', featured, e)
   if (id === 'site') return openPopup('site', null, e)
   const xp = experience.find((x) => x.ref === id)
