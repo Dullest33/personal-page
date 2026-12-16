@@ -433,7 +433,7 @@ export const stage = {
   sources: 'Bronnen',
   toBuild: 'Bekijk de bouw',
   goTo: 'Ga naar',
-  back: 'Terug naar de openingstitels',
+  back: 'Terug naar het begin',
   workLead: 'Van mijn eigen fotobibliotheek tot opdrachten voor de HvA.',
   xpLead: 'Voor Forward Football koppelde ik een Android-app aan sporttrackers. Aan de HvA bouwde ik samen met andere studenten webapps. In mijn vrije tijd werk ik veel aan eigen projecten, zoals de foto-app HomeRoll en de planner Morrow.',
   ownProject: 'Eigen project',

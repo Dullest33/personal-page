@@ -17,7 +17,7 @@ const reels = [
 
 <template>
   <g :transform="`translate(${x} ${y}) rotate(${rot}) scale(${s})`"
-    aria-hidden="true" color="#353332" stroke="currentColor" fill="#fffdf8"
+    aria-hidden="true" class="rig-ink" stroke="currentColor"
     stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
     <!-- The base, housing and inset panel share a slight upward slant. -->
     <path d="M-411 68 L-85 68 L-86 96 Q-86 109 -98 109 Q-247 112 -399 109 Q-410 109 -410 97 Z" />
@@ -31,14 +31,14 @@ const reels = [
       M-361 -50 L-284 -55 M-256 -55 Q-213 -59 -163 -56" fill="none" stroke-width="3.5" />
     <g v-if="!rot">
       <text x="-250" y="6" text-anchor="middle" transform="rotate(-2 -250 6)"
-        stroke="none" fill="currentColor" font-size="41" font-weight="600"
+        stroke="none" class="rig-label" font-size="41" font-weight="600"
         font-family="Chalkboard SE, Comic Sans MS, cursive">{{ label }}</text>
       <path d="M-360 28 q1 -10 10 -9 q9 2 7 11 q-2 9 -10 7 q-8 -1 -7 -9 Z
         M-330 27 q0 -10 10 -9 q8 1 7 11 q-2 8 -10 7 q-8 0 -7 -9 Z
         M-191 18 L-139 16 L-141 30 L-185 32 Z" stroke-width="5" />
     </g>
     <text v-else transform="translate(-248 -10) rotate(90)" text-anchor="middle" y="26"
-      fill="currentColor" stroke="none" font-size="74" class="svg-sans" font-weight="600">{{ no }}</text>
+      stroke="none" font-size="74" class="svg-sans rig-label" font-weight="600">{{ no }}</text>
 
     <g v-for="(reel, i) in reels" :key="i" :transform="`translate(${reel.x} ${reel.y}) rotate(${reel.tilt})`">
       <g :ref="registerReel(i)">

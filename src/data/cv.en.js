@@ -170,7 +170,7 @@ export const stage = {
   mailCta: 'Send an email', toWork: 'View my work', open: 'Read more', close: 'Close',
   usedAt: 'Used in', skillsUsed: 'Skills used here', noSource: 'No example linked in this portfolio yet',
   skillsLead: 'Select a skill to see where I used it, or select a project to see what I did there.',
-  sources: 'Sources', toBuild: 'See how it’s built', goTo: 'Go to', back: 'Back to the opening titles',
+  sources: 'Sources', toBuild: 'See how it’s built', goTo: 'Go to', back: 'Back to the start',
   workLead: 'From my own photo library to projects at university.',
   xpLead: 'For Forward Football, I connected an Android app to sports trackers. At university, I built web apps with other students. In my spare time I work on projects such as the HomeRoll photo app and the Morrow planner.',
   ownProject: 'Personal project', thisSite: 'This site',

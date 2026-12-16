@@ -53,18 +53,26 @@ export function buildRig(kind, w, h) {
     }
   }
 
-  // Mobiel: de projector staat op zijn zij linksonder met de lens naar boven, zodat het licht
-  // omhoog over de pagina valt. De film komt recht van rechts binnen en gaat de zijkant in.
-  // Projectorcoördinaten draaien -90°: (x, y) wordt (y, -x).
+  // Mobiel: de projector staat linksonder op zijn zij, de lens omhoog en iets naar rechts gekanteld,
+  // zodat het licht naar het midden van het scherm wijst en gelijkmatig over de breedte valt.
+  // De film komt recht van rechts binnen en verdwijnt onder de behuizing.
   const H = 300
   const W = Math.max(600, (H * w) / h)
   const s = 0.5
-  const px = 154
-  const py = H / 2 + foot[0] * s
-  const rotP = ([x, y]) => [px + y * s, py - x * s]
+  const tilt = 28
+  const rot = tilt - 90
+  const cos = Math.cos((rot * Math.PI) / 180)
+  const sin = Math.sin((rot * Math.PI) / 180)
+  // Zo ver naar rechts dat de achterste spoel (midden -327,-151, straal 76) net binnen de balk blijft.
+  const px = 10 + s * (76 - (-327 * cos + 151 * sin))
+  // De film blijft rond halve hoogte van de balk: de projector schuift mee met zijn voet.
+  const py = H / 2 + 6 - s * (foot[0] * sin + foot[1] * cos)
+  const rotP = ([x, y]) => [px + s * (x * cos - y * sin), py + s * (x * sin + y * cos)]
   const entry = rotP(foot)
   const filmY = entry[1]
-  const film = `M ${f(W + 60)} ${f(filmY)} L ${f(entry[0])} ${f(filmY)}`
+  // Het uiteinde loopt een stukje door onder de schuine behuizing, zodat er geen hoek uitsteekt.
+  const tuck = 22
+  const film = `M ${f(W + 60)} ${f(filmY)} L ${f(entry[0] - tuck)} ${f(filmY)}`
   const lens = rotP([2, 0])
   return {
     name: 'bar',
@@ -72,8 +80,9 @@ export function buildRig(kind, w, h) {
     film,
     k: 0.95,
     orient: 'strip',
-    gateBack: 160,
-    projector: { x: px, y: py, rot: -90, s },
+    gateBack: 160 + tuck,
+    tilt,
+    projector: { x: px, y: py, rot, s },
     beam: [
       [lens[0] - 6, lens[1]],
       [lens[0] - 120, -400],

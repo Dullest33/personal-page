@@ -4,6 +4,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } fr
 import { copy, language, setLanguage } from '../data/locale.js'
 import { evidenceById, openPopup, openSource } from '../popup.js'
 import { watchReveals } from '../reveal.js'
+import { theme, toggleTheme } from '../theme.js'
 import portrait from '../assets/profile.jpg'
 import PageSection from './PageSection.vue'
 import Headline from './Headline.vue'
@@ -89,6 +90,15 @@ const tiles = computed(() => [
           <button type="button" lang="nl" aria-label="Nederlands" :aria-pressed="language === 'nl'" @click="setLanguage('nl')">NL</button>
           <button type="button" lang="en" aria-label="English" :aria-pressed="language === 'en'" @click="setLanguage('en')">EN</button>
         </div>
+        <button type="button" class="theme-toggle" :aria-pressed="theme === 'dark'"
+          :aria-label="language === 'en' ? 'Dark theme' : 'Donker thema'" @click="toggleTheme">
+          <svg v-if="theme === 'dark'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+          </svg>
+        </button>
         <details v-if="compact" ref="menu" class="mobile-menu" @keydown.esc="menu.open = false"
           @focusout="closeMenuOnFocusOut">
           <summary class="status-pill">Menu ☰</summary>

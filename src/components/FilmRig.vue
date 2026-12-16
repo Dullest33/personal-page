@@ -123,9 +123,9 @@ function measureLight() {
   light.x = l.x
   light.y = l.y
   if (props.kind === 'bar') {
-    // Op mobiel wijst de lens recht omhoog: een brede waaier naar boven, iets naar rechts.
-    light.a1 = -55
-    light.a2 = 75
+    // Op mobiel wijst de lens omhoog en iets naar rechts: een brede waaier rond die richting.
+    light.a1 = R.tilt - 65
+    light.a2 = R.tilt + 65
   } else {
     // Een brede waaier, iets naar beneden gericht: de bovenrand schijnt schuin omhoog over de
     // kopbalk, de onderrand steil omlaag. De randen lopen heel geleidelijk uit (zie .beam-core).
@@ -396,12 +396,12 @@ const reel = computed(() => sections.value[props.active])
       <clipPath :id="clipId" clipPathUnits="userSpaceOnUse"><polygon ref="clipRef" points="" /></clipPath>
       <g :clip-path="introOn ? `url(#${clipId})` : undefined">
       <g fill="none" class="film-grip" @pointerdown="onDown">
-        <path ref="filmRef" :d="rig.film" stroke="#353332" :stroke-width="154 * rig.k" />
-        <path :d="rig.film" stroke="#fffdf8" :stroke-width="141 * rig.k" />
-        <path ref="holesRef" :d="rig.film" stroke="#353332" :stroke-width="131 * rig.k"
+        <path ref="filmRef" :d="rig.film" class="film-line" :stroke-width="154 * rig.k" />
+        <path :d="rig.film" class="film-fill" :stroke-width="141 * rig.k" />
+        <path ref="holesRef" :d="rig.film" class="film-line" :stroke-width="131 * rig.k"
           :stroke-dasharray="[13, 11, 12, 12, 14, 10, 11, 13].map(n => n * rig.k).join(' ')" />
-        <path :d="rig.film" stroke="#fffdf8" :stroke-width="113 * rig.k" />
-        <path :d="rig.film" stroke="#353332" :stroke-width="104 * rig.k" />
+        <path :d="rig.film" class="film-fill" :stroke-width="113 * rig.k" />
+        <path :d="rig.film" class="film-line" :stroke-width="104 * rig.k" />
       </g>
 
       <g

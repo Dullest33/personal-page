@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* Eén idee: het cv is een voorstelling. Links draait de filmrol de projector in; het licht valt in
-   kleur over de hele pagina en verschuift mee met de rol die geprojecteerd wordt. Alleen licht thema. */
+   kleur over de hele pagina en verschuift mee met de rol die geprojecteerd wordt. Licht thema, met een donkere variant. */
 
 @property --tint {
   syntax: '<color>';
@@ -20,6 +20,26 @@
   --color-line: #e7e1d7;
   --color-paper: #fbfaf8;
   --color-accent: #ff5a1f;
+  /* Themakleuren: het donkere thema hieronder overschrijft alleen deze waarden. */
+  --paper-rgb: 251 250 248;
+  --surface-rgb: 255 255 255;
+  --color-card: #fffdfb;
+  --color-card-line: #ded8ce;
+  --on-ink: #fff;
+  --color-ph: #b93a0c;
+  --hover-wash: #fff0dd;
+  --shot-bg: linear-gradient(125deg, #ede9fa, #ffead5);
+  --shot-bg-2: linear-gradient(125deg, #dcece7, #f8efdf);
+  --rig-line: #353332;
+  --rig-fill: #fffdf8;
+  --rig-label: #353332;
+  --film-line: #353332;
+  --film-fill: #fffdf8;
+  --frame-paper: #fffdf8;
+  --frame-ink: #262322;
+  --frame-ink-on: #fff;
+  --frame-on: #414141;
+  --frame-hover: #595959;
   --spectrum: linear-gradient(90deg, #ff8a3d, #ff5f6d, #e65fb0, #c86bff, #5b8cff, #2fc4a8);
   --col: clamp(230px, 21vw, 320px);
   --hdr: 4.25rem;
@@ -27,6 +47,80 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
   color-scheme: light;
+}
+
+/* Donker thema: de zaal is donker, de projector en de film zijn donkergrijs. */
+@media screen {
+  html[data-theme='dark'] {
+    --color-ink: #f4f0e9;
+    --color-muted: #a9a29a;
+    --color-line: #302b27;
+    --color-paper: #131110;
+    --paper-rgb: 19 17 16;
+    --surface-rgb: 46 41 37;
+    --color-card: #1c1917;
+    --color-card-line: #332e2a;
+    --on-ink: #131110;
+    --color-ph: #ff9a6b;
+    --hover-wash: rgb(255 138 61 / 0.16);
+    --shot-bg: linear-gradient(125deg, #262233, #33271d);
+    --shot-bg-2: linear-gradient(125deg, #1c2b28, #2e281d);
+    /* Donkergrijs: de projector met lichtere lijnen, de film als grijze strook met donkere beeldjes. */
+    --rig-line: #5d5751;
+    --rig-fill: #1b1816;
+    --rig-label: #fff;
+    --film-line: #2c2825;
+    --film-fill: #141211;
+    --frame-paper: #161413;
+    --frame-ink: #cfc9c0;
+    --frame-ink-on: #131110;
+    --frame-on: #d6d0c6;
+    --frame-hover: #2e2a27;
+    color-scheme: dark;
+    .wash {
+      background:
+        radial-gradient(ellipse 60% 50% at 100% 0%, rgb(255 150 70 / 0.1), transparent 70%),
+        radial-gradient(ellipse 55% 60% at 0% 100%, rgb(90 130 255 / 0.12), transparent 70%),
+        linear-gradient(160deg, #171413, #131110 40%, #111219);
+    }
+    .blob:not(.b-tint) { opacity: 0.16; }
+    .plane { display: none; }
+    .grid {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='168'%3E%3Cpath d='M0 .5H168M.5 0V168' fill='none' stroke='%23ffffff' stroke-opacity='.08' stroke-dasharray='4 5'/%3E%3C/svg%3E");
+    }
+    /* Op donker is dezelfde bundel veel beter zichtbaar: iets terugnemen. */
+    .is-ready .beam { opacity: 0.55; }
+    .film-frame:is(:hover, :focus-visible):not([aria-current]) { color: var(--frame-ink); }
+    .media { background: #26221f; }
+    .edu-banner { box-shadow: 0 0 0 1px var(--color-line); }
+    .stat-float, .pop-card { box-shadow: 0 1rem 2.5rem -1rem rgb(0 0 0 / 0.7), 0 0 0 1px var(--color-line); }
+  }
+}
+/* Wisselen van thema: de hele pagina vloeit in één keer over. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+}
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.45rem;
+  height: 2.45rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: rgb(var(--surface-rgb) / 0.6);
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+  svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    transition: transform 0.6s var(--ease);
+  }
+  &:hover {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--on-ink);
+    svg { transform: rotate(40deg); }
+  }
 }
 
 html {
@@ -322,7 +416,7 @@ html:has(dialog[open]) :is(.ambient, .ambient *, .rig-col *) {
   z-index: 20;
   width: var(--col);
   pointer-events: none;
-  background: linear-gradient(90deg, rgb(251 250 248 / 0.92) 40%, rgb(251 250 248 / 0.5) 62%, rgb(251 250 248 / 0) 80%);
+  background: linear-gradient(90deg, rgb(var(--paper-rgb) / 0.92) 40%, rgb(var(--paper-rgb) / 0.5) 62%, rgb(var(--paper-rgb) / 0) 80%);
   .film-grip {
     pointer-events: auto;
   }
@@ -361,8 +455,8 @@ html:has(.is-grabbing) {
         position: absolute;
         inset: 0;
         background: radial-gradient(circle 125vmax at var(--lx) var(--ly),
-          rgb(251 250 248 / 0) 0%, rgb(251 250 248 / 0.12) 22%, rgb(251 250 248 / 0.35) 45%,
-          rgb(251 250 248 / 0.65) 68%, rgb(251 250 248 / 0.9) 90%);
+          rgb(var(--paper-rgb) / 0) 0%, rgb(var(--paper-rgb) / 0.12) 22%, rgb(var(--paper-rgb) / 0.35) 45%,
+          rgb(var(--paper-rgb) / 0.65) 68%, rgb(var(--paper-rgb) / 0.9) 90%);
       }
     }
     .beam-sway {
@@ -428,10 +522,10 @@ html:has(.is-grabbing) {
     position: absolute;
     inset: 0 0 0 calc(-1 * var(--col));
     z-index: -1;
-    background: rgb(251 250 248 / 0.72);
+    background: rgb(var(--paper-rgb) / 0.72);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgb(231 225 215 / 0.8);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-line) 80%, transparent);
   }
   @media (max-width: 1040px) {
     &::before {
@@ -484,7 +578,7 @@ html:has(.is-grabbing) {
   padding: .2rem;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgb(255 255 255 / .6);
+  background: rgb(var(--surface-rgb) / .6);
   button {
     display: grid;
     place-items: center;
@@ -497,7 +591,7 @@ html:has(.is-grabbing) {
   }
   button[aria-pressed='true'] {
     background: var(--color-ink);
-    color: #fff;
+    color: var(--on-ink);
   }
 }
 .brand-name {
@@ -639,7 +733,7 @@ html:has(.is-grabbing) {
   padding: 0.25rem;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.6);
+  background: rgb(var(--surface-rgb) / 0.6);
 }
 .nav-ind {
   position: absolute;
@@ -669,7 +763,7 @@ html:has(.is-grabbing) {
     color: var(--color-ink);
   }
   &.is-active {
-    color: #fff;
+    color: var(--on-ink);
   }
   @media (max-width: 1320px) {
     padding: 0.45rem 0.65rem;
@@ -692,7 +786,7 @@ html:has(.is-grabbing) {
   padding: 0.5rem 0.95rem;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.6);
+  background: rgb(var(--surface-rgb) / 0.6);
   font-size: 0.8rem;
   font-weight: 500;
   white-space: nowrap;
@@ -705,7 +799,7 @@ html:has(.is-grabbing) {
   &:hover {
     border-color: var(--color-ink);
     background: var(--color-ink);
-    color: #fff;
+    color: var(--on-ink);
   }
 }
 .status-dot {
@@ -726,24 +820,31 @@ html:has(.is-grabbing) {
 }
 
 /* ---------- filmrol ---------- */
+.rig-ink {
+  color: var(--rig-line);
+  fill: var(--rig-fill);
+}
+.rig-label { fill: var(--rig-label); }
+.film-line { stroke: var(--film-line); }
+.film-fill { stroke: var(--film-fill); }
 .film-frame {
-  color: #262322;
+  color: var(--frame-ink);
   cursor: pointer;
   outline: none;
 }
 .frame-paper {
-  fill: #fffdf8;
-  stroke: #fffdf8;
+  fill: var(--frame-paper);
+  stroke: var(--frame-paper);
   stroke-linejoin: round;
   transition: fill .16s ease;
 }
 .film-frame:is([aria-current], :hover, :focus-visible) {
-  color: white;
+  color: var(--frame-ink-on);
   .frame-paper {
-    fill: #414141;
+    fill: var(--frame-on);
   }
 }
-.film-frame:is(:hover, :focus-visible) .frame-paper { fill: #595959; }
+.film-frame:is(:hover, :focus-visible) .frame-paper { fill: var(--frame-hover); }
 
 /* ---------- typografie ---------- */
 .headline {
@@ -818,7 +919,7 @@ html:has(.is-grabbing) {
   font-size: 0.62rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #b93a0c;
+  color: var(--color-ph);
   vertical-align: middle;
 }
 .rise {
@@ -911,7 +1012,7 @@ html:has(.is-grabbing) {
   gap: 0.8rem;
   padding: 0.85rem 1.1rem;
   border-radius: 1rem;
-  background: rgb(255 255 255 / 0.9);
+  background: rgb(var(--surface-rgb) / 0.9);
   box-shadow: 0 1rem 2rem -1rem rgb(60 40 20 / 0.3);
   transition: transform 0.4s var(--ease);
   &:hover {
@@ -975,11 +1076,11 @@ html:has(.is-grabbing) {
   }
   &:hover .xp-role,
   &:focus-visible .xp-role {
-    color: #fff;
+    color: var(--on-ink);
   }
   &:hover :is(.xp-years, .xp-company, .xp-note),
   &:focus-visible :is(.xp-years, .xp-company, .xp-note) {
-    color: rgb(255 255 255 / 0.65);
+    color: color-mix(in srgb, var(--on-ink) 65%, transparent);
   }
   &:hover .xp-arrow {
     color: var(--color-accent);
@@ -1147,7 +1248,7 @@ html:has(.is-grabbing) {
   overflow: hidden;
   border: 1px solid var(--color-line);
   border-radius: 1rem;
-  background: rgb(255 255 255 / 0.82);
+  background: rgb(var(--surface-rgb) / 0.82);
   transition:
     transform 0.6s var(--ease),
     border-color 0.3s,
@@ -1228,7 +1329,7 @@ html:has(.is-grabbing) {
   padding: 0.2rem;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.6);
+  background: rgb(var(--surface-rgb) / 0.6);
 }
 .relay .seg button {
   padding: 0.35rem 0.85rem;
@@ -1239,7 +1340,7 @@ html:has(.is-grabbing) {
 }
 .relay .seg button[aria-pressed='true'] {
   background: var(--color-ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 .relay svg {
   display: block;
@@ -1255,7 +1356,7 @@ html:has(.is-grabbing) {
   transition: opacity 0.4s;
 }
 .relay .node rect {
-  fill: #fff;
+  fill: rgb(var(--surface-rgb));
   stroke: var(--color-ink);
   stroke-width: 1.2;
 }
@@ -1356,7 +1457,7 @@ html:has(.is-grabbing) {
   padding: 1.2rem 1.3rem 1.3rem;
   border: 1px solid var(--color-line);
   border-radius: 1rem;
-  background: rgb(255 255 255 / 0.78);
+  background: rgb(var(--surface-rgb) / 0.78);
 }
 .area-h {
   display: flex;
@@ -1383,7 +1484,7 @@ html:has(.is-grabbing) {
   padding: 0.4rem 0.95rem;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: #fff;
+  background: rgb(var(--surface-rgb));
   font-size: 0.88rem;
   transition:
     border-color 0.3s,
@@ -1576,7 +1677,7 @@ html:has(.is-grabbing) {
   padding: 0.55rem 1.1rem;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.5);
+  background: rgb(var(--surface-rgb) / 0.5);
   font-size: 0.9rem;
   color: var(--color-ink);
   transition:
@@ -1586,7 +1687,7 @@ html:has(.is-grabbing) {
   &:hover {
     border-color: var(--color-ink);
     background: var(--color-ink);
-    color: #fff;
+    color: var(--on-ink);
   }
 }
 .credits-panel {
@@ -1645,7 +1746,7 @@ html:has(.is-grabbing) {
   padding: 0.9rem 1.5rem;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: #fff;
+  background: rgb(var(--surface-rgb));
   font-size: 0.95rem;
   font-weight: 500;
   color: var(--color-ink);
@@ -1662,7 +1763,7 @@ html:has(.is-grabbing) {
 .cta-primary {
   border-color: var(--color-ink);
   background: var(--color-ink);
-  color: #fff;
+  color: var(--on-ink);
   &:hover {
     border-color: var(--color-accent);
     background: var(--color-accent);
@@ -1702,10 +1803,10 @@ html:has(.is-grabbing) {
   flex-direction: column;
   overflow: hidden;
   border-radius: 1.5rem;
-  background: #fffdf9;
+  background: var(--color-card);
   box-shadow:
     0 2rem 5rem -2rem rgb(40 20 10 / 0.5),
-    0 0 0 1px rgb(255 255 255 / 0.6) inset;
+    0 0 0 1px rgb(var(--surface-rgb) / 0.6) inset;
   animation: cardIn 0.5s var(--ease) both;
   &::before {
     content: '';
@@ -1737,7 +1838,7 @@ html:has(.is-grabbing) {
   place-items: center;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.85);
+  background: rgb(var(--surface-rgb) / 0.85);
   transition:
     background 0.3s,
     color 0.3s,
@@ -1748,7 +1849,7 @@ html:has(.is-grabbing) {
   }
   &:hover {
     background: var(--color-ink);
-    color: #fff;
+    color: var(--on-ink);
     transform: rotate(90deg);
   }
 }
@@ -1848,7 +1949,7 @@ html:has(.is-grabbing) {
   padding: 1rem 1.1rem;
   border: 1px solid var(--color-line);
   border-radius: 0.9rem;
-  background: #fff;
+  background: rgb(var(--surface-rgb));
   animation: rise 0.7s var(--ease) var(--d) both;
   h4 {
     margin: 0.3rem 0;
@@ -1905,7 +2006,7 @@ html:has(.is-grabbing) {
   padding: 1rem 1.1rem;
   border: 1px solid var(--color-line);
   border-radius: 0.9rem;
-  background: #fff;
+  background: rgb(var(--surface-rgb));
   transition:
     border-color 0.3s,
     transform 0.35s var(--ease);
@@ -1973,7 +2074,8 @@ html:has(.is-grabbing) {
   to { opacity: 1; transform: none; clip-path: inset(0 round 1.25rem); }
 }
 @keyframes wipeIn {
-  from { opacity: 0; transform: translate3d(0, 40px, 0); clip-path: inset(0 0 100% 0); }
+  /* Niet helemaal dichtgeknipt: een volledig weggeknipt blok telt voor de browser als 'niet in beeld'. */
+  from { opacity: 0; transform: translate3d(0, 40px, 0); clip-path: inset(0 0 80% 0); }
   to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
 }
 @keyframes heroOut {
@@ -2251,7 +2353,7 @@ html:has(.is-grabbing) {
     width: min(17rem, 88vw);
     max-height: 72svh;
     overflow: auto;
-    background: white;
+    background: rgb(var(--surface-rgb));
     padding: .6rem;
     border-radius: 1.25rem;
     box-shadow: 0 1rem 3rem #25203526;
@@ -2262,7 +2364,7 @@ html:has(.is-grabbing) {
     border-radius: .75rem;
   }
   a:hover, [aria-current] {
-    background: #fff0dd;
+    background: var(--hover-wash);
   }
 }
 .sec-hero > .wrap { gap: 2rem; }
@@ -2280,8 +2382,8 @@ html:has(.is-grabbing) {
   display: flex;
   flex-direction: column;
   border-radius: 1.4rem;
-  background: #fffdfb;
-  border: 1px solid #ded8ce;
+  background: var(--color-card);
+  border: 1px solid var(--color-card-line);
   overflow: hidden;
   transition: box-shadow .25s, transform .25s;
   &:hover, &:focus-visible {
@@ -2293,7 +2395,7 @@ html:has(.is-grabbing) {
     height: clamp(14rem, 22vw, 22rem);
     padding: 1rem;
     object-fit: contain;
-    background: linear-gradient(125deg,#ede9fa,#ffead5);
+    background: var(--shot-bg);
   }
 }
 .project-info {
@@ -2336,7 +2438,7 @@ html:has(.is-grabbing) {
     gap: .75rem;
     padding-top: env(safe-area-inset-top);
     animation: none;
-    &::before { background: rgb(251 250 248 / .95); }
+    &::before { background: rgb(var(--paper-rgb) / .95); }
   }
   .mobile-menu summary { min-height: 44px; }
   .language-switch button { min-height: 36px; }
@@ -2388,7 +2490,7 @@ html:has(.is-grabbing) {
   width: 100%;
   gap: .75rem;
   padding: 1rem;
-  background: linear-gradient(125deg, #dcece7, #f8efdf);
+  background: var(--shot-bg-2);
   img {
     padding: 0;
     background: none;

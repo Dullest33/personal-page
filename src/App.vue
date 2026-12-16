@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import { profile, sections } from './data/cv.js'
 import { syncLanguageFromUrl } from './data/locale.js'
+import { startSmoothScroll, stopSmoothScroll } from './smoothScroll.js'
 import FilmRig from './components/FilmRig.vue'
 import Page from './components/Page.vue'
 import Ambient from './components/Ambient.vue'
@@ -45,6 +46,7 @@ function update() {
 function go(i) {
   const el = document.querySelector(`[data-reel="${i}"]`)
   if (!el) return
+  stopSmoothScroll()
   if (location.hash !== '#' + el.id) history.pushState(null, '', '#' + el.id)
   el.focus({ preventScroll: true })
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -57,6 +59,7 @@ const getTarget = () => target.value
 
 // Omgekeerd: zet de pagina zo dat rolpositie p in het midden van het scherm staat (film slepen).
 function scrubTo(p) {
+  stopSmoothScroll()
   if (p <= 0) return scrollTo({ top: 0, behavior: 'instant' })
   const c = sectionCenters
   if (c.length < 2) return
@@ -66,6 +69,7 @@ function scrubTo(p) {
 }
 
 let ro
+let endSmoothScroll
 function onMq() {
   compact.value = Q.matches
 }
@@ -79,9 +83,11 @@ onMounted(() => {
   addEventListener('resize', measureSections)
   addEventListener('popstate', syncLanguageFromUrl)
   Q.addEventListener('change', onMq)
+  endSmoothScroll = startSmoothScroll()
 })
 onBeforeUnmount(() => {
   ro?.disconnect()
+  endSmoothScroll?.()
   removeEventListener('scroll', update)
   removeEventListener('resize', measureSections)
   removeEventListener('popstate', syncLanguageFromUrl)
