@@ -55,6 +55,7 @@ function navigate(i) {
   go(i)
 }
 
+const cvHref = computed(() => (language.value === 'en' ? './Yuk-Sui-Man-CV-EN.pdf' : './Yuk-Sui-Man-CV.pdf'))
 const nums = (refs) => refs.map((r) => evidenceById.value[r].n).join(',')
 // De werktegels: het eigen project groot, daarna de overige projecten en deze site.
 const tiles = computed(() => [
@@ -105,10 +106,10 @@ const tiles = computed(() => [
           <nav :aria-label="ui.railLabel">
             <a v-for="(section, i) in sections" :key="section.id" :href="'#' + section.id"
               :aria-current="active === i ? 'location' : undefined" @click.prevent="navigate(i)">{{ section.nav }}</a>
-            <a href="./Yuk-Sui-Man-CV.pdf" hreflang="nl" target="_blank" rel="noopener" @click="menu.open = false">{{ ui.downloadCv }} ↓</a>
+            <a :href="cvHref" :hreflang="language" target="_blank" rel="noopener" @click="menu.open = false">{{ ui.downloadCv }} ↓</a>
           </nav>
         </details>
-        <a v-else class="status-pill print-pill" href="./Yuk-Sui-Man-CV.pdf" hreflang="nl" target="_blank" rel="noopener">{{ ui.downloadCv }} <Arrow /></a>
+        <a v-else class="status-pill print-pill" :href="cvHref" :hreflang="language" target="_blank" rel="noopener">{{ ui.downloadCv }} <Arrow /></a>
       </div>
     </header>
 
@@ -308,7 +309,7 @@ const tiles = computed(() => [
           <a :href="`mailto:${profile.email}`" class="email-big rise" :style="d(4)">{{ profile.email }}<Arrow class="email-arrow" /></a>
           <div class="rise row-wrap" :style="d(5)">
             <a :href="`mailto:${profile.email}`" class="cta cta-primary">{{ stage.mailCta }} <Arrow /></a>
-            <a class="cta" href="./Yuk-Sui-Man-CV.pdf" hreflang="nl" target="_blank" rel="noopener">{{ ui.downloadCv }} ↓</a>
+            <a class="cta" :href="cvHref" :hreflang="language" target="_blank" rel="noopener">{{ ui.downloadCv }} ↓</a>
           </div>
           <ul class="links rise" :style="d(6)">
             <li><a :href="`tel:${profile.phoneHref}`" class="link-item">{{ profile.phone }} <Arrow /></a></li>
