@@ -52,7 +52,7 @@ export const ui = {
   toTop: 'naar boven',
   themeLight: 'Licht thema',
   themeDark: 'Donker thema',
-  downloadCv: 'Download cv',
+  downloadCv: 'Bekijk cv',
   toBuild: 'Waar ik nu aan bouw',
   toContact: 'Neem contact op',
   placeholder: 'Placeholder',

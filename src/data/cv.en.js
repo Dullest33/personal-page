@@ -30,7 +30,7 @@ export const sections = withCopy(nl.sections, [
 ])
 
 export const ui = {
-  railLabel: 'Sections', toTop: 'back to top', downloadCv: 'CV (Dutch)', toContact: 'Get in touch',
+  railLabel: 'Sections', toTop: 'back to top', downloadCv: 'View CV', toContact: 'Get in touch',
   placeholder: 'Placeholder', draft: 'Draft', grade: 'grade', stack: 'Stack', principles: 'Design principles',
   context: 'Context', choice: 'Decision', tradeoff: 'Trade-off', usedIn: 'used in',
   languages: 'Languages', ownProject: 'Personal project',
